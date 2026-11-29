@@ -19,13 +19,17 @@ python examples/example_barrier.py
 
 ## The problem
 
-Pathwise (AAD) Greeks fail at discontinuities — `δ(S - B)` cannot be sampled by MC. Standard workaround is smoothing (`Φ((S-B)/ε)`), which introduces bias and requires per-product tuning.
+Pathwise (AAD) Greeks fail at discontinuities — $`\delta(S-B)`$ cannot be sampled by MC. Standard workaround is smoothing ($`\Phi((S-B)/\varepsilon)`$), which introduces bias and requires per-product tuning.
 
 ## The solution
 
-The correction driver finds the boundary in normal space via Newton root-finding, evaluates the density and payoff jump there, and adds an exact correction term. No smoothing, no `ε`.
+The correction driver finds the boundary in normal space via Newton root-finding, evaluates the density and payoff jump there, and adds an exact correction term. No smoothing, no $`\varepsilon`$.
 
-**Formula**: `correction = Σ_i jump_i · φ(u*_i) / |v·∇g_i| · (∂g_i/∂θ)`
+**Formula** (Theorem 1 of the paper; $`u^*_i`$ the root along the direction $`v_i`$, $`\Delta F_i`$ the payoff jump):
+
+```math
+\partial_\theta V = \mathbb E\big[\partial_\theta F\big] + \mathbb E\Big[\sum_i \Delta F_i\,\frac{\varphi(u^*_i)}{\lvert v_i\cdot\nabla_z g_i\rvert}\,\partial_\theta g_i\Big]
+```
 
 ## Switch registry (aadc >= 2.22.1)
 
@@ -60,14 +64,14 @@ Both drivers are fully vectorized — no scalar workspace loops. `jac_theta` com
 
 ### Newton (exact, unbiased)
 
-Root finding in normal space → exact boundary z*, exact density φ(u*). No tuning parameter. Uses `VectorFunctionSelectiveAD` with per-indicator reverse for Newton (the same pass gives ∂g_i/∂z and ∂g_i/∂θ, so nothing extra is computed at z*), forward-only for jump.
+Root finding in normal space → exact boundary $`z^*`$, exact density $`\varphi(u^*)`$. No tuning parameter. Uses `VectorFunctionSelectiveAD` with per-indicator reverse for Newton (the same pass gives $`\partial_z g_i`$ and $`\partial_\theta g_i`$, so nothing extra is computed at $`z^*`$), forward-only for jump.
 
 Robustness — nothing is dropped silently:
 - **Root solver** (`root_solver="rtsafe"`, default): Newton with steps clipped to ±8 while it makes progress; once the root is bracketed (g < 0 and g > 0 seen) a step leaving the bracket, or no progress, switches to the Illinois method on the bracket (forward passes only, bisection if it stalls); no bracket and no progress (e.g. a valley of g that does not reach 0): search for a sign change. Plain Newton cycles across kinks such as a worst-of `min(S_i)` and lost roots that exist. `root_solver="newton"` keeps the previous plain Newton.
 - **Linear indicators** (`linear_roots=True`, default with rtsafe): if the gradient of an indicator is parallel to its direction `v_i` on all of 64 pilot paths, the indicator is a function of `u = v_i · z` alone — a barrier on a GBM, a barrier or corridor on a Gaussian (Hull–White / LGM) rate. Its boundary is then `u = U*_i` for every path; `U*_i` is found once by bisection on the line `u v_i` and used as the solver's starting point, which then converges in one step. The solver still checks every root, so a wrong detection costs iterations, never accuracy. Benchmarks (same paths, results equal to 1e-11): GBM barrier 27.8 s → 15.6 s, GBM + Hull–White barrier 20.3 s → 13.3 s, Heston autocallable unchanged (no linear indicator).
-- **No screening** by default (`skip_sigma=None`): skipping a pair when the *linearised* distance `|g| / |dg/du|` is large is biased where g is flat at the path point. A pair is dropped only where its contribution is exactly zero in double precision (`|u| > 40`, φ(u) = 0).
-- **Bracketed jump**: `P(z* + εv) - P(z* - εv)` is accepted only if `g_i` and no other indicator changes sign between the two points; otherwise ε is adapted (`jump_eps=1e-7`, root located to `root_tol_u=1e-10` along v).
-- **Counters** in the result: `newton_unconverged`, `newton_far` (dropped with φ = 0), `jump_unresolved` — 0 on every benchmark of this repository.
+- **No screening** by default (`skip_sigma=None`): skipping a pair when the *linearised* distance $`\lvert g\rvert/\lvert\partial g/\partial u\rvert`$ is large is biased where g is flat at the path point. A pair is dropped only where its contribution is exactly zero in double precision ($`\lvert u\rvert>40`$, $`\varphi(u)=0`$).
+- **Bracketed jump**: $`P(z^*+\varepsilon v)-P(z^*-\varepsilon v)`$ is accepted only if $`g_i`$ and no other indicator changes sign between the two points; otherwise ε is adapted (`jump_eps=1e-7`, root located to `root_tol_u=1e-10` along v).
+- **Counters** in the result: `newton_unconverged`, `newton_far` (dropped with $`\varphi=0`$), `jump_unresolved` — 0 on every benchmark of this repository.
 
 Speed options: `indicator_threads=3` (indicators processed concurrently; AADC releases the GIL), `num_threads` (AADC threads; best ≤ the cores of one socket), `vector_kind="best"`: the tape is **compiled** once (`aadc_extensions.compile_tape`: the `avx512` backend where the licence has that feature, else the free vector JIT `jit`) and replayed on the workspace of its kernels (`avx2` for `jit`). Without compiled kernels every replay runs in AADC's interpreter (an AVX-512 workspace on an unlicensed build, for example). The driver also asks AADC only for what it uses: a Newton step requests its own output and the adjoints along the nonzero entries of its direction. Results are bitwise identical; one driver run on the benchmarks of the paper became 1.2–2.3× faster (B1 3.34 → 1.65 s, B2 1.60 → 0.87 s, B3 1.92 → 0.97 s, credit autocallable with the coin 5.71 → 2.52 s, LGM range accrual 39.9 → 33.3 s). `indicator_workers` sets the AADC workers per concurrent indicator job (default `num_threads`; splitting them was slower).
 
@@ -91,19 +95,24 @@ Times: Xeon Silver 4114, process pinned to 10 physical cores of one socket, `OPE
 
 ## Intensity default: the threshold integrated exactly (coins)
 
-In an intensity (Cox) model the default is the first step with `A_k = sum lambda dt >= E`, `E = -log Phi(-z_E) ~ Exp(1)`
-independent of everything else. The comparisons `g_k = A_k - E` are discontinuities; with the default directions every
-(path, step) pair needs Newton. `z_E` is a **coin**: an input normal that enters the payoff only through comparisons,
+In an intensity (Cox) model the default is the first step with $`A_k=\sum\lambda\,\Delta t\ge E`$, $`E=-\log\Phi(-z_E)\sim\mathrm{Exp}(1)`$
+independent of everything else. The comparisons $`g_k=A_k-E`$ are discontinuities; with the default directions every
+(path, step) pair needs Newton. $`z_E`$ is a **coin**: an input normal that enters the payoff only through comparisons,
 each depending on it alone. Taking the correction of `g_k` along the direction of the coin (Theorem 1 allows any fixed
 direction) gives, for every path and every step,
 
-- root `z* = -Phi^{-1}(exp(-A_k))` in closed form (no Newton),
-- weight `phi(z*) / |dg_k/dz_E| = exp(-A_k)`: the density of `E` at the boundary (nothing divides by the intensity, so
+- root $`z^*=-\Phi^{-1}\big(e^{-A_k}\big)`$ in closed form (no Newton),
+- weight $`\varphi(z^*)/\lvert\partial g_k/\partial z_E\rvert=e^{-A_k}`$: the density of $`E`$ at the boundary (nothing divides by the intensity, so
   no heavy tails when the CIR intensity violates the Feller condition),
-- jump `F(E = A_k - h) - F(E = A_k + h)` (default in step `k` minus default later), `dg_k/dtheta = dA_k/dtheta`,
+- jump $`F(E=A_k-h)-F(E=A_k+h)`$ (default in step $`k`$ minus default later), $`\partial_\theta g_k=\partial_\theta A_k`$,
 
-so the boundaries of all steps are integrated over `E` exactly: the derivative of the conditional expectation
-`sum_k (exp(-A_{k-1}) - exp(-A_k)) D_k + exp(-A_N) L`, without writing the product in that survival form.
+so the boundaries of all steps are integrated over $`E`$ exactly: the derivative of the conditional expectation
+
+```math
+\sum_k \big(e^{-A_{k-1}}-e^{-A_k}\big)D_k + e^{-A_N}L,
+```
+
+without writing the product in that survival form.
 
 `CorrectionDriverVec2(..., coins="auto")` (default) finds coins on the tape on pilot paths: inputs with zero pathwise
 derivative of the payoff whose comparison derivatives do not change when all other inputs are redrawn (separable) and
@@ -203,11 +212,11 @@ Smoothing cannot do this: a small width makes the integrand nearly discontinuous
     vega RMSE 0.5% vs 0.7%, down-and-out call standard error 4.9x vs 5.9x below MC) — see
     `benchmarks/bench_slides_qmc.py`, `benchmarks/bench_slides_fries.py`, `tests/test_rqmc.py`.
   - `"none"` — Sobol coordinates straight into the tape inputs (for comparison).
-- **The model discretization must be smooth.** A kink such as a variance floor `max(v, v_min)` makes ∂g/∂θ jump
+- **The model discretization must be smooth.** A kink such as a variance floor $`\max(v,v_{\min})`$ makes $`\partial_\theta g`$ jump
   on oblique surfaces and removes most of the gain. For Heston use the drift-implicit scheme for `sqrt(v)`
   (no floor; needs `4·kappa·theta > xi²`), see `examples/example_heston_rqmc.py`.
 
-Heston digital, 2^13 paths x 16 (`examples/example_heston_rqmc.py`), standard-error reduction RQMC vs MC:
+Heston digital, $`2^{13}`$ paths x 16 (`examples/example_heston_rqmc.py`), standard-error reduction RQMC vs MC:
 
 | variance scheme | delta | d/d(xi) | d/d(kappa) |
 |---|---|---|---|
@@ -218,14 +227,14 @@ All numbers of the QMC slides (scheme comparison, equal time vs smoothing, paths
 `benchmarks/bench_slides_qmc.py` (`QUICK=1` for a short run). Timings there are per estimate, warm, 10 threads;
 they include the choice of `Q` (pilot paths) but **exclude generating the inputs** (Sobol points / pseudo-random
 normals) for every method alike. This favours the methods that need many paths (smoothing): with
-`rqmc.sobol_normals` the Sobol inputs for 2^12 paths x 16 take a few ms, for 2^22 seconds.
+`rqmc.sobol_normals` the Sobol inputs for $`2^{12}`$ paths x 16 take a few ms, for $`2^{22}`$ seconds.
 AADC has no random-number generators of its own; inputs are plain arrays.
 Newton vs Fries with MC and Sobol (2-asset autocallable): `benchmarks/bench_slides_fries.py`.
 
 GBM down-and-out call, 10 dates (`tests/test_rqmc.py`): standard error 5.9x smaller than MC with
 `"active_subspace"`, 4.9x with `"bridge"`. On the Heston digital with the smooth scheme,
-at equal wall time the δ-correction + Sobol is 6-14x more accurate (RMSE incl. bias) than smoothing + Sobol with
-the best width chosen per budget.
+at equal wall time the δ-correction + Sobol is 9–31x more accurate (RMSE incl. bias) than smoothing + Sobol with
+the best width chosen per budget (`benchmarks/bench_slides_qmc.py`, 512 pilot paths, compiled tape).
 
 `benchmarks/bench_slides_ladder.py`: delta and gamma ladders vs spot for Benchmark 2 (spot of asset 1 from 60 to 130,
 the same 4000 paths on every point; gamma = central difference of two corrected deltas). The corrected estimator is
@@ -239,11 +248,11 @@ the time per estimate (10 threads, compiled tape, generation of the random input
 1% and of 0.5% of each Greek:
 
 * **correction** (unbiased: RMSE = standard deviation) with MC, Sobol option B (its one-off pilot of 512 paths reported
-  separately) and option A where the layout is known; N doubled from 2^8 until every Greek reaches the target; 32
-  repetitions (16 from 2^15). On the credit autocallable 8–10 scramblings underestimated the Sobol standard deviation
+  separately) and option A where the layout is known; N doubled from $`2^{8}`$ until every Greek reaches the target; 32
+  repetitions (16 from $`2^{15}`$). On the credit autocallable 8–10 scramblings underestimated the Sobol standard deviation
   about 2× (heavy tails), hence 32.
 * **smoothing**: every indicator replaced by a logistic of width eps × a natural scale (`record(smooth=eps)` in the
-  benchmark tapes; unsmoothed tapes unchanged bitwise), pathwise AAD, N up to 2^23; the RMSE includes the bias; for each
+  benchmark tapes; unsmoothed tapes unchanged bitwise), pathwise AAD, N up to $`2^{23}`$; the RMSE includes the bias; for each
   target the best eps of the grid (an oracle in its favour) and the time of one estimate per eps of the grid at that N
   (the least a user spends to choose eps).
 
@@ -314,10 +323,10 @@ result = driver.run(z_all)
 
 1. **Record** the pricing kernel with `register_switches=SWITCH_JUMP`
 2. **Discover** indicators automatically via `fn.cmp_switches()`
-3. **Precompute** gradient directions `v_i = ∇_z g_i / |∇_z g_i|` at z=0
-4. **Root** along direction `v_i`: `u*` where `g_i(z*) = 0` for every (path, indicator) pair — safeguarded Newton (one forward + one reverse of `g_i` per Newton step; the converged step also gives `∂g_i/∂θ`)
-5. **Jump** evaluation: `P(z* + εv) - P(z* - εv)` via tape forward-only, accepted only if `g_i` and no other indicator changes sign in between
-6. **Accumulate**: `correction_θ += jump · φ(u*) / |v·∇g| · (∂g/∂θ)`
+3. **Precompute** gradient directions $`v_i=\nabla_z g_i/\lVert\nabla_z g_i\rVert`$ at $`z=0`$
+4. **Root** along direction $`v_i`$: $`u^*`$ where $`g_i(z^*)=0`$ for every (path, indicator) pair — safeguarded Newton (one forward + one reverse of `g_i` per Newton step; the converged step also gives $`\partial_\theta g_i`$)
+5. **Jump** evaluation: $`P(z^*+\varepsilon v)-P(z^*-\varepsilon v)`$ via tape forward-only, accepted only if $`g_i`$ and no other indicator changes sign in between
+6. **Accumulate**: $`\mathrm{correction}_\theta \mathrel{+}= \Delta F\,\varphi(u^*)\,\partial_\theta g/\lvert v\cdot\nabla g\rvert`$
 
 All steps batch-vectorized via `aadc.evaluate()` with AVX + multithreading.
 
