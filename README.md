@@ -257,7 +257,8 @@ OPENBLAS_NUM_THREADS=1 PRODUCT=b1 REF_JSON=paths_b1.json EPS=0.01,0.03,0.1,0.3,1
 In short (with the eps search counted): the correction is faster on the vegas of the barrier options at 0.5% and on
 every credit Greek (credit autocallable: 2K paths, 1.2 s for 1% on dV/dlambda0, where smoothing needs ~70M paths or
 cannot reach the target at all); smoothing is faster on deltas and on the rate Greeks, and on the 3-asset Phoenix, where
-Sobol helps the correction little (open problem). The full tables are in the paper draft.
+Sobol helps the correction little (open problem). The full tables, including the Kovalov–Naumann methods, are in
+[docs/accuracy_tables.md](docs/accuracy_tables.md) (`benchmarks/bench_kn_paths.py`, `benchmarks/make_accuracy_tables.py`).
 ## Comparison with the Kovalov–Naumann corrections
 
 [docs/comparison_kovalov_naumann.md](docs/comparison_kovalov_naumann.md) compares this repository with two recent
