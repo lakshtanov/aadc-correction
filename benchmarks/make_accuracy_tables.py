@@ -1,0 +1,128 @@
+"""
+make_accuracy_tables.py -- the tables "paths and time per estimate to reach an RMSE of 1% and of 0.5% of each Greek"
+(Markdown) from the JSON outputs of
+  benchmarks/bench_paths_for_accuracy.py   paths_<product>.json    the correction (MC, Sobol option B, option A)
+  benchmarks/bench_smoothing_paths.py      smooth_<product>*.json  smoothing, eps grids (several files are merged)
+  benchmarks/bench_kn_paths.py             kn_<product>*.json      Kovalov-Naumann: GVA-local, GVA-integral, event time
+Rules: every cell carries a number.
+  * correction (unbiased): the smallest N of the grid whose std over the repetitions is <= target; beyond the grid
+    "~N" extrapolated with std ~ N^-1/2 from the largest N; Sobol option B: time without / with the one-off pilot.
+  * smoothing, GVA-local: RMSE including the bias against the corrected reference; the best eps (s) of the grid per
+    Greek and target (an oracle in their favour) and the calibration cost = one estimate per eps at that N. Never
+    reached: extrapolated from RMSE^2 = std^2 N_big/N + bias^2 if possible; "unreachable: bias >= x%" when the bias at
+    the largest N exceeds the target at 2 s.e.; "not reached by N (|mean-ref| ~ x%, not significant)" otherwise.
+  * GVA-integral, event time: the same RMSE rule (they are biased or noisy in general).
+Usage: python benchmarks/make_accuracy_tables.py <folder with the JSON files> [b1 b2 b3 credit lgm] > accuracy_tables.md
+"""
+import json, glob, sys, math, os
+
+TITLE = {"b1": "Benchmark 1: down-and-out call (GBM, 50 dates)", "b2": "Benchmark 2: 3-asset Phoenix autocallable (Heston)",
+         "b3": "Benchmark 3: down-and-out call (GBM + Hull–White)", "credit": "Benchmark 4: credit-linked autocallable (σλ = 0.10)",
+         "lgm": "Benchmark 5: range accrual on a 3M LGM rate (252 days)"}
+
+
+def fmt_n(n):
+    if n >= 1 << 20:
+        return f"{n / (1 << 20):.1f}M" if n % (1 << 20) else f"{n >> 20}M"
+    if n >= 1 << 10:
+        return f"{n >> 10}K" if n % 1024 == 0 else f"{n / 1024:.0f}K"
+    return str(n)
+
+
+def fmt_big(n):
+    return f"{n / 1e9:.1f}G" if n >= 1e9 else (f"{n / 1e6:.1f}M" if n >= 1e6 else (f"{n / 1e3:.0f}K" if n >= 1e3 else f"{n:.0f}"))
+
+
+def ftime(x):
+    return f"{x:.2f} s" if x < 1 else (f"{x:.1f} s" if x < 600 else (f"{x/60:.0f} min" if x < 7200 else f"{x/3600:.1f} h"))
+
+
+def cell_corr(rows, i, tgt, extra=0.0):
+    for j, r in enumerate(rows):
+        if r["std"][i] <= tgt:
+            tm = ftime(r["time"]) if extra == 0 else f"{ftime(r['time'])} / {ftime(r['time'] + extra)}"
+            return ("≤" if j == 0 else "") + f"{fmt_n(r['N'])} ({tm})"
+    r = rows[-1]; n_need = r["N"] * (r["std"][i] / tgt) ** 2
+    return f"≈{fmt_big(n_need)} (≈{ftime(r['time'] * n_need / r['N'] + extra)})"
+
+
+def cell_rmse(rows, i, tgt, ref, calib_label):
+    ok = [r for r in rows if r["rmse"][i] <= tgt]
+    if ok:
+        b = min(ok, key=lambda r: (r["N"], r["time"]))
+        calib = sum(r["time"] for r in rows if r["N"] == b["N"])
+        lab = f"; {calib_label} {ftime(calib)}" if len({r.get("eps") for r in rows}) > 1 else ""
+        return ("≤" if b["N"] == min(r["N"] for r in rows) else "") + f"{fmt_n(b['N'])} ({ftime(b['time'])}{lab})"
+    best, floors, weak = None, [], []
+    for e in sorted({r.get("eps", 0.0) for r in rows}):
+        big = max((r for r in rows if r.get("eps", 0.0) == e), key=lambda r: r["N"])
+        bias, sd = abs(big["mean"][i] - ref[i]), big["std"][i]
+        if bias - 2 * sd / math.sqrt(big["R"]) > tgt:
+            floors.append(bias - 2 * sd / math.sqrt(big["R"])); continue
+        room = tgt ** 2 - bias ** 2
+        if room <= 0:
+            weak.append(bias); continue
+        n_need = big["N"] * sd ** 2 / room; t_need = big["time"] * n_need / big["N"]
+        if best is None or t_need < best[1]:
+            best = (n_need, t_need)
+    if best is not None:
+        return f"≈{fmt_big(best[0])} (≈{ftime(best[1])})"
+    if not floors:
+        return f"not reached by {fmt_n(max(r['N'] for r in rows))} (\\|mean−ref\\| ≈ {100 * min(weak) / abs(ref[i]):.2f}%, not significant)"
+    pct = 100 * min(floors) / abs(ref[i])
+    return f"unreachable: bias ≥ {pct:.2f}%" if pct < 2 else f"unreachable: bias ≥ {pct:.0f}%"
+
+
+def with_rmse(r, R, G):
+    r = dict(r, R=r.get("R", R))
+    r["rmse"] = [math.sqrt(sd ** 2 * (r["R"] - 1) / r["R"] + (m - g) ** 2) for sd, m, g in zip(r["std"], r["mean"], G)]
+    return r
+
+
+def kn_groups(folder, prod, G):
+    """Kovalov-Naumann rows from kn_<p>*.json; several GVA-local s are merged (the oracle picks)"""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(folder, f"kn_{prod}*.json"))):
+        d = json.load(open(f))
+        for key, rows in d["rows"].items():
+            meth, src = key.rsplit(" + ", 1)
+            if not meth.startswith("GVA-local") and f.endswith("_s001.json"):
+                continue                                   # a file with extra s values only adds GVA-local rows
+            lab = ("GVA-local (Naumann)" if meth.startswith("GVA-local") else "GVA-integral, axis (Naumann)" if meth.startswith("GVA-integral")
+                   else meth.replace("event-time", "event time (Kovalov–Naumann),")) + f" + {src}"
+            for r in rows:
+                r = with_rmse(r, d["R"], G); r.setdefault("eps", float(meth.split("s=")[1]) if "s=" in meth else 0.0)
+                out.setdefault(lab, []).append(r)
+    return out
+
+
+def table(folder, prod):
+    pf = next(p for p in (os.path.join(folder, f"paths_{prod}.json"), os.path.join(folder, f"paths_{prod}_v2.json")) if os.path.exists(p))
+    P = json.load(open(pf)); names, G = P["names"], P["greek"]
+    P["rows"] = {k: v for k, v in P["rows"].items() if "default directions" not in k}
+    rot = P["rotation_time_option_B"]
+    S = {"smoothing + MC": [], "smoothing + Sobol": []}
+    for f in sorted(glob.glob(os.path.join(folder, f"smooth_{prod}*.json"))):
+        d = json.load(open(f)); assert d["names"] == names, f
+        for k in S:
+            S[k] += [with_rmse(r, d["R"], G) for r in d["rows"][k]]
+    KN = kn_groups(folder, prod, G)
+    lines = [f"### {TITLE[prod]}", "", "| | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
+    for tgt in (0.01, 0.005):
+        lines.append(f"| ***RMSE ≤ {tgt * 100:g}%*** |" + " |" * len(names))
+        for k, rows in S.items():
+            if rows:
+                lines.append(f"| {k} | " + " | ".join(cell_rmse(rows, i, tgt * abs(G[i]), G, "ε") for i in range(len(names))) + " |")
+        for k, rows in P["rows"].items():
+            sob = k.endswith("+ Sobol")
+            lab = k + (", option B" if sob else "").replace(", option A", ", option A (model layout)")
+            lab = f"**{lab}**" if sob else lab.replace(", option A", ", option A (model layout)")
+            lines.append(f"| {lab} | " + " | ".join(cell_corr(rows, i, tgt * abs(G[i]), rot if sob else 0.0) for i in range(len(names))) + " |")
+        for lab, rows in KN.items():
+            lines.append(f"| {lab} | " + " | ".join(cell_rmse(rows, i, tgt * abs(G[i]), G, "s") for i in range(len(names))) + " |")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    folder = sys.argv[1]; prods = sys.argv[2:] or ["b1", "b2", "b3", "credit", "lgm"]
+    print("\n\n".join(table(folder, p) for p in prods))
