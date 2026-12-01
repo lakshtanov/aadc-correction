@@ -1,0 +1,34 @@
+  eps=0.01 MC N=2^21: bias -0.00026 +0.00204  std 0.00246 0.202  1.03s
+  eps=0.01 MC N=2^22: bias +7.35e-05 -0.0091  std 0.0013 0.145  2.07s
+  eps=0.01 MC N=2^23: bias +0.000238 -0.0186  std 0.00083 0.0956  4.18s
+  eps=0.01 Sobol N=2^21: bias -0.000827 +0.0884  std 0.00152 0.161  1.05s
+  eps=0.01 Sobol N=2^22: bias -0.000565 +0.0591  std 0.00119 0.124  2.14s
+  eps=0.01 Sobol N=2^23: bias -0.000481 +0.0468  std 0.000926 0.0954  4.21s
+  eps=0.03 MC N=2^21: bias -8.73e-05 -0.0161  std 0.00135 0.133  1.04s
+  eps=0.03 MC N=2^22: bias -0.00039 +0.0369  std 0.000892 0.113  2.08s
+  eps=0.03 MC N=2^23: bias +0.000271 -0.0196  std 0.000582 0.0715  4.16s
+  eps=0.03 Sobol N=2^21: bias -0.000129 +0.0162  std 0.0013 0.138  1.04s
+  eps=0.03 Sobol N=2^22: bias -0.00013 +0.0156  std 0.00113 0.118  2.08s
+  eps=0.03 Sobol N=2^23: bias -0.000204 +0.021  std 0.00069 0.0708  4.13s
+  eps=0.1 MC N=2^21: bias +0.0016 -0.157  std 0.000919 0.115  1.04s
+  eps=0.1 MC N=2^22: bias +0.0016 -0.133  std 0.000419 0.0644  2.08s
+  eps=0.1 MC N=2^23: bias +0.00198 -0.16  std 0.000324 0.0416  4.15s
+  eps=0.1 Sobol N=2^21: bias +0.00192 -0.161  std 0.000504 0.0509  1.03s
+  eps=0.1 Sobol N=2^22: bias +0.00187 -0.155  std 0.000427 0.0427  2.08s
+  eps=0.1 Sobol N=2^23: bias +0.00178 -0.147  std 0.000302 0.0324  4.16s
+  eps=0.3 MC N=2^21: bias +0.0169 -1.34  std 0.000769 0.0844  1.04s
+  eps=0.3 MC N=2^22: bias +0.0171 -1.33  std 0.000366 0.0463  2.07s
+  eps=0.3 MC N=2^23: bias +0.0172 -1.34  std 0.00036 0.0377  4.16s
+  eps=0.3 Sobol N=2^21: bias +0.0172 -1.34  std 0.000333 0.0286  1.04s
+  eps=0.3 Sobol N=2^22: bias +0.0171 -1.33  std 0.000168 0.0157  2.08s
+  eps=0.3 Sobol N=2^23: bias +0.0171 -1.33  std 6.01e-05 0.00668  4.17s
+
+b1: |Greek| dV/dS0 +0.8372  dV/dsigma +18.8684
+
+RMSE <= 1% of |Greek|, best eps per target  (paths (time per estimate), eps):
+  dV/dS0            | smoothing + MC: 2,097,152 (1.03s, eps 0.01) | smoothing + Sobol: 2,097,152 (1.03s, eps 0.1)
+  dV/dsigma         | smoothing + MC: 2,097,152 (1.03s, eps 0.01) | smoothing + Sobol: 2,097,152 (1.03s, eps 0.1)
+
+RMSE <= 0.5% of |Greek|, best eps per target  (paths (time per estimate), eps):
+  dV/dS0            | smoothing + MC: 2,097,152 (1.03s, eps 0.01) | smoothing + Sobol: 2,097,152 (1.03s, eps 0.1)
+  dV/dsigma         | smoothing + MC: 8,388,608 (4.16s, eps 0.03) | smoothing + Sobol: 8,388,608 (4.13s, eps 0.03)

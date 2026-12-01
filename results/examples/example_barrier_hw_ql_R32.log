@@ -1,0 +1,11 @@
+QuantLib 1.41, aadc 2.26.2
+frozen branches on the tape (QuantLib source): hullwhiteprocess.cpp:31, ornsteinuhlenbeckprocess.cpp:31, simplequote.hpp:69, voltermstructure.cpp:42
+for contrast, ql.CashOrNothingPayoff(S) returns float 1.0 -- frozen at payoffs.cpp:157; write digitals and barriers with aadc.iif
+tape: 100 normals, 157 comparisons found on the tape, 50 of them depend on the normals; Sobol rotation from 512 pilot paths in 0.66s
+
+Down-and-out call, GBM (BlackScholesMertonProcess) + HullWhiteProcess, 50 dates; 32 x 16384 paths
+Greek                  correction + MC   correction + Sobol (B)     CRN bump, 2M paths
+dV/dS0            +0.83941 ± 0.00099     +0.83796 ± 0.00023     +0.83699 ± 0.00126
+dV/dsigma        +19.00363 ± 0.09446    +18.80908 ± 0.01750    +19.05701 ± 0.18103
+dV/dsigma_r       -4.17691 ± 0.04499     -4.16534 ± 0.00812     -4.35578 ± 0.10762
+time per estimate: MC 3.04s, Sobol 3.10s (+ 0.66s once for the rotation); Sobol reduces the error 5.1x on average

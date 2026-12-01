@@ -1,0 +1,35 @@
+  correction, coin + MC N=2^8: std 1.69 0.333 0.0558  0.7s (R=32)
+  correction, coin + MC N=2^9: std 1.01 0.234 0.0349  0.9s (R=32)
+  correction, coin + MC N=2^10: std 0.868 0.176 0.0296  1.0s (R=32)
+  correction, coin + MC N=2^11: std 0.654 0.176 0.0225  1.2s (R=32)
+  correction, coin + MC N=2^12: std 0.346 0.0905 0.0131  1.6s (R=32)
+  correction, coin + MC N=2^13: std 0.3 0.0504 0.00953  2.4s (R=32)
+  correction, coin + MC N=2^14: std 0.189 0.0383 0.00657  4.7s (R=32)
+  correction, coin + MC N=2^15: std 0.131 0.0366 0.00402  8.7s (R=16)
+  correction, coin + MC N=2^16: std 0.0902 0.0256 0.00311  17.4s (R=16)
+  correction, coin + MC N=2^17: std 0.0676 0.0122 0.0023  35.4s (R=16)
+  correction, coin + MC N=2^18: std 0.0571 0.0074 0.0019  73.1s (R=16)
+  correction, coin + MC N=2^19: std 0.0329 0.00794 0.00107  525.7s (R=16)
+  correction, coin + Sobol N=2^8: std 0.868 0.173 0.037  0.8s (R=32)
+  correction, coin + Sobol N=2^9: std 0.646 0.134 0.0251  1.0s (R=32)
+  correction, coin + Sobol N=2^10: std 0.417 0.075 0.0166  1.0s (R=32)
+  correction, coin + Sobol N=2^11: std 0.312 0.0528 0.0134  1.2s (R=32)
+  correction, coin + Sobol N=2^12: std 0.173 0.0329 0.0106  1.6s (R=32)
+  correction, coin + Sobol N=2^13: std 0.106 0.0189 0.00793  2.4s (R=32)
+  correction, coin + Sobol N=2^14: std 0.0809 0.0145 0.00545  4.5s (R=32)
+  correction, coin + Sobol N=2^15: std 0.0663 0.00805 0.00344  8.8s (R=16)
+  correction, coin + Sobol N=2^16: std 0.0401 0.00637 0.00199  17.3s (R=16)
+  correction, coin + Sobol N=2^17: std 0.0263 0.0049 0.00121  33.9s (R=16)
+  correction, coin + Sobol N=2^18: std 0.0138 0.00253 0.00079  73.5s (R=16)
+
+credit: |Greek| dV/dlambda0 -39.1016  dV/dsigma_lambda -0.7694  dV/dS1 -0.1995
+
+RMSE <= 1.0% of |Greek|  (paths (time per estimate)):
+  dV/dlambda0       bump (CRN, MC):    1,833,938 (2.30s) | correction, coin + MC: 4,096 (1.57s) | correction, coin + Sobol: 2,048 (1.20s)
+  dV/dsigma_lambda  bump (CRN, MC):   71,918,559 (88.97s) | correction, coin + MC: 262,144 (73.08s) | correction, coin + Sobol: 65,536 (17.32s)
+  dV/dS1            bump (CRN, MC):    3,009,158 (3.28s) | correction, coin + MC: 262,144 (73.08s) | correction, coin + Sobol: 65,536 (17.32s)
+
+RMSE <= 0.5% of |Greek|  (paths (time per estimate)):
+  dV/dlambda0       bump (CRN, MC):    7,335,752 (9.21s) | correction, coin + MC: 16,384 (4.68s) | correction, coin + Sobol: 4,096 (1.59s)
+  dV/dsigma_lambda  bump (CRN, MC):  287,674,235 (355.89s) | correction, coin + MC: >524,288 | correction, coin + Sobol: 262,144 (73.55s)
+  dV/dS1            bump (CRN, MC):   12,036,631 (13.12s) | correction, coin + MC: >524,288 | correction, coin + Sobol: 262,144 (73.55s)
