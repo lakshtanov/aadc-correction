@@ -39,9 +39,20 @@ REF = {"b1": (dict(), "correction"), "b2": (dict(), "correction"), "b3": (dict()
 
 for prod in [c for c in os.environ.get("CASES", "b1,b2,b3,credit,lgm,cva_csa").split(",") if c]:
     t = tape(prod); kw, key = REF[prod]
+    smooth = None
+    if prod == "cva_csa":
+        import example_cva_csa as X
+        smooth = lambda e: X.tape(smooth=e)
     hyb = AutoHybridDriver(t["fn"], t["rP"], t["za"], t["th"], target="discrete", defaults=t.get("defaults"), num_threads=10,
-                           **({"indicator_threads": 8} if prod == "lgm" else {}))
+                           smooth_tape=smooth, **({"indicator_threads": 8} if prod == "lgm" else {}))
     hyb.precompute_directions(t["thv"])
+    if hyb.mode in ("smoothing", "bump"):                         # a method of its own: its rows come from its own run
+        fam = {k: (len(v) if k != "chain_long" else [len(c) for c in v]) for k, v in hyb.families.items()}
+        print(f"{prod:8s} families {fam} -> {hyb.choice} (own run, no bitwise check)", flush=True)
+        json.dump(dict(product=prod, target="discrete", families=fam, choice=hyb.choice, row="hybrid (auto)", bitwise=None,
+                       calibration=getattr(hyb, "calibration", None), calibration_time=getattr(hyb, "calibration_time", None)),
+                  open(os.path.join(OUT_DIR, f"hybrid_{prod}.json"), "w"), indent=1)
+        continue
     ref = CorrectionDriverVec2(t["fn"], t["rP"], t["za"], t["th"], num_threads=10, defaults=t.get("defaults", []), **kw)
     q = CorrectionDriverRQMC(t["fn"], t["rP"], t["za"], t["th"], num_threads=10, pilot_seed=999, n_pilot=512)
     with contextlib.redirect_stdout(io.StringIO()):
