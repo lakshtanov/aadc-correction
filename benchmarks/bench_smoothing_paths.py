@@ -42,6 +42,17 @@ elif PROD in ("b1", "b2", "b3"):                                # benchmarks 1-3
         def record(markup=False, smooth=None):
             return _tape(smooth=smooth)
     GREEKS = list(range(len(P.NAMES)))
+elif PROD == "cva_csa":                                         # CVA with a CSA (examples/example_cva_csa.py)
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "examples"))
+    import example_cva_csa as _X
+
+    class P:
+        NAMES = _X.NAMES
+
+        @staticmethod
+        def record(markup=False, smooth=None):
+            return _X.tape(smooth=smooth)
+    GREEKS = [0, 1, 3]                                          # dV/dsigma, dV/dr0, dV/dh
 else:
     import bench_lgm_range_accrual as P
     GREEKS = [0, 1, 2]                                          # dV/dR0, dV/dsigma_r, dV/dlambda0
