@@ -281,6 +281,16 @@ along a coordinate axis loses the Greek where the axis does not cross the bounda
 many steps (timer) the second-order event-time correction needs less work than the correction of this repository, with
 an exponential threshold (default) the exact integration of the threshold here is cheaper and less noisy.
 
+## The hybrid driver
+
+`auto_hybrid.AutoHybridDriver` detects the families of discontinuities on the tape and chooses the method per family:
+- coins → exact coin integration;
+- dated discontinuities and cascades → δ-correction;
+- several crossings per line → δ over every crossing;
+- a long accumulator chain with a continuous-event-time target → the event-time correction of Kovalov & Naumann, second order.
+
+The accuracy tables print the hybrid row first, against all other methods. See [docs/hybrid.md](docs/hybrid.md).
+
 ## Path-dependent discontinuities: CVA with a CSA
 
 `examples/example_cva_csa.py`: CVA of a collateralised swap portfolio (one-factor Gaussian short rate, five swaps at the
