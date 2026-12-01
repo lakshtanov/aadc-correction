@@ -19,6 +19,12 @@ Methods (AutoHybridDriver), for the target derivative:
       event_time.AccumulatorEvent: the event-time correction of Kovalov & Naumann, second order with the 1-D quadrature
       generator (one term per event instead of one root per step); delta on all other discontinuities. Without a
       declared event, or for a short chain, as "discrete".
+Many small coupled discontinuities (several crossings per line on many switches: the correction needs many roots per
+path, its cost per path explodes) -> calibrated smoothing, if the product supplies smooth_tape(eps) (the same pricing
+recorded with every comparison replaced by a logistic of width eps): pathwise AAD, all Greeks in one pass; eps chosen
+by the correction itself on a small calibration sample -- the largest eps of the grid whose bias against the corrected
+estimate, on the same paths, is below half the target accuracy (the calibration cost is part of the setup). Without a
+smooth tape and with at most BUMP_MAX Greeks: central bump with common random numbers (2 forward passes per Greek).
 The choice and the families are in driver.choice, driver.families. All replays: compiled tape, vectorised, threads.
 Mathematics and measurements: docs/hybrid.md.
 """
@@ -71,12 +77,16 @@ class AutoHybridDriver:
     """Same interface as CorrectionDriverVec2: precompute_directions(theta_values), run(Z) -> dict (total, ...)."""
 
     def __init__(self, funcs, payoff_res, z_args, theta_args, events=None, target="discrete", defaults=None,
-                 num_threads=10, min_chain=20, **kw):
+                 num_threads=10, min_chain=20, smooth_tape=None, eps_grid=(0.03, 0.1, 0.3, 1.0, 3.0), target_rel=0.01,
+                 n_calib=512, max_roots=20.0, bump_max=2, bump_h=None, **kw):
         if target not in ("discrete", "continuous"):
             raise ValueError("target: 'discrete' (grid model) or 'continuous' (event time)")
         self.args = (funcs, payoff_res, z_args, theta_args)
         self.events, self.target, self.defaults = list(events or []), target, list(defaults or [])
         self.num_threads, self.min_chain, self.kw = num_threads, min_chain, kw
+        self.smooth_tape, self.eps_grid, self.target_rel, self.n_calib = smooth_tape, tuple(eps_grid), target_rel, n_calib
+        self.max_roots, self.bump_max, self.bump_h = max_roots, bump_max, bump_h
+        self.mode = None
         self.driver = self.families = self.choice = None
 
     def precompute_directions(self, theta_values):
@@ -91,6 +101,14 @@ class AutoHybridDriver:
             self.driver = EventTimeDriver(funcs, payoff_res, z_args, theta_args, events=self.events,
                                           monitoring="continuous", generator="quadrature1d", indicator_threads=8)
             self.choice = "event-time term, 2nd order (1-D quadrature) + delta"
+        elif fam["multi_root"] and len(fam["multi_root"]) * self._roots_per_line(probe, fam) > self.max_roots \
+                and (self.smooth_tape is not None or len(theta_args) <= self.bump_max):
+            if self.smooth_tape is not None:
+                self._calibrate_smoothing(theta_values, probe, fam)
+            else:
+                self.mode, self.choice = "bump", "central bump with common random numbers (%d Greeks)" % len(theta_args)
+            self.theta_values = theta_values
+            return
         else:
             kw = dict(self.kw)
             if fam["multi_root"]:
@@ -103,5 +121,60 @@ class AutoHybridDriver:
             self.driver.precompute_directions(theta_values)
         self.theta_values = getattr(self.driver, "theta_values", theta_values)
 
+    def _roots_per_line(self, probe, fam, n=16, seed=7):
+        """mean number of crossings per line of the multi-root switches on a few pilot paths"""
+        d = probe.d; Zp = np.random.default_rng(seed).standard_normal((n, d)); U = np.linspace(-6.0, 6.0, 49); tot = 0.0
+        for i in fam["multi_root"][:8]:
+            v = probe.directions[i][0]; u0 = Zp @ v
+            pts = (Zp[:, None, :] + (U[None, :] - u0[:, None])[:, :, None] * v[None, None, :]).reshape(-1, d)
+            g = probe.vf.evaluate_forward(pts)[:, 1 + i].reshape(n, len(U))
+            tot += (np.sign(g[:, 1:]) != np.sign(g[:, :-1])).sum(1).mean()
+        return tot / max(1, min(8, len(fam["multi_root"])))
+
+    def _calibrate_smoothing(self, theta_values, probe, fam):
+        """eps from the corrected estimate on n_calib paths (all crossings), the same paths for every eps"""
+        import aadc, time
+        funcs, payoff_res, z_args, theta_args = self.args
+        t0 = time.perf_counter()
+        exact = CorrectionDriverVec2(funcs, payoff_res, z_args, theta_args, num_threads=self.num_threads, coins="auto",
+                                     defaults=self.defaults, all_roots=set(fam["multi_root"]))
+        Zc = np.random.default_rng(20261202).standard_normal((self.n_calib, len(z_args)))
+        with contextlib.redirect_stdout(io.StringIO()):
+            exact.precompute_directions(theta_values); ref = np.asarray(exact.run(Zc)["total"])
+        best = None; self.calibration = []
+        for eps in sorted(self.eps_grid):
+            t = self.smooth_tape(eps)
+            inp = {a: np.ascontiguousarray(Zc[:, j]) for j, a in enumerate(t["za"])}; inp.update(t["thv"])
+            _, dd, _ = aadc.evaluate(funcs=t["fn"], request={t["rP"]: list(t["th"])}, inputs=inp, workers=self.num_threads)
+            sm = np.array([np.mean(dd[t["rP"]][a]) for a in t["th"]])
+            bias = np.abs(sm - ref) / np.maximum(np.abs(ref), 1e-300)
+            self.calibration.append(dict(eps=eps, rel_bias=bias.tolist()))
+            if np.all(bias <= 0.5 * self.target_rel):
+                best = (eps, t)
+        eps, t = best if best else (min(self.eps_grid), self.smooth_tape(min(self.eps_grid)))
+        self.mode, self.smooth, self.eps = "smoothing", t, eps
+        self.calibration_time = time.perf_counter() - t0
+        self.choice = f"calibrated smoothing, eps={eps:g} (bias vs the correction on {self.n_calib} paths <= {50 * self.target_rel:g}%)"
+
     def run(self, Z):
+        if self.mode == "smoothing":
+            import aadc
+            t = self.smooth
+            inp = {a: np.ascontiguousarray(Z[:, j]) for j, a in enumerate(t["za"])}; inp.update(t["thv"])
+            _, dd, _ = aadc.evaluate(funcs=t["fn"], request={t["rP"]: list(t["th"])}, inputs=inp, workers=self.num_threads)
+            g = np.array([np.mean(dd[t["rP"]][a]) for a in t["th"]])
+            return dict(total=g, pathwise=g, correction=np.zeros_like(g))
+        if self.mode == "bump":
+            import aadc
+            funcs, payoff_res, z_args, theta_args = self.args
+            base = {a: np.ascontiguousarray(Z[:, j]) for j, a in enumerate(z_args)}; out = []
+            for a in theta_args:
+                h = (self.bump_h or {}).get(a, 1e-4 * max(1.0, abs(self.theta_values[a])))
+                v = []
+                for sg in (1, -1):
+                    inp = dict(base); inp.update(self.theta_values); inp[a] = self.theta_values[a] + sg * h
+                    v.append(np.asarray(aadc.evaluate(funcs=funcs, request={payoff_res: []}, inputs=inp, workers=self.num_threads)[0][payoff_res]).mean())
+                out.append((v[0] - v[1]) / (2 * h))
+            g = np.array(out)
+            return dict(total=g, pathwise=g, correction=np.zeros_like(g))
         return self.driver.run(Z)

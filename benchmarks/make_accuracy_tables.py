@@ -126,7 +126,13 @@ def table(folder, prod):
         for k, rows in S.items():
             if rows:
                 lines.append(f"| {k} | " + " | ".join(cell_rmse(rows, i, tgt * abs(G[i]), G, "ε") for i in range(len(names))) + " |")
-        for k, rows in P["rows"].items():
+        for k, rows in sorted(P["rows"].items(), key=lambda kv: not kv[0].startswith("hybrid")):   # hybrid first
+            if k.startswith("hybrid"):                                   # a hybrid run of its own (smoothing may be biased)
+                rr = [with_rmse(x, x.get("R", P.get("R", 8)), G) for x in rows]
+                extra = (P.get("hybrid") or {}).get("setup", 0.0)
+                lines.insert(len(lines), f"| **{k}** (setup incl. calibration {ftime(extra)}) | " +
+                             " | ".join(f"**{cell_rmse(rr, i, tgt * abs(G[i]), G, 'ε')}**" for i in range(len(names))) + " |")
+                continue
             sob = k.endswith("+ Sobol")
             lab = k + (", option B" if sob else "").replace(", option A", ", option A (model layout)")
             lab = f"**{lab}**" if sob else lab.replace(", option A", ", option A (model layout)")
