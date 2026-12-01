@@ -54,4 +54,4 @@ PRODUCT=timer XI=<0.3|0.5> NSTEP=<52|208> R=16 NPATH=16384 OUT=kn_event_timer_xi
 |---|---|---|
 | `example_barrier_hw_ql_R32.log` | `examples/example_barrier_hw_ql.py` (QuantLib processes and call payoff; `R=32`) | Sobol reduces the error 5.1×; Greeks within 2 s.e. of MC and of the CRN bump; frozen-branch check |
 | `example_barrier_hw_ql_R32_v1.log` | the same, version before the QuantLib payoff (#30) | bitwise the same Greeks |
-| `example_cva_csa.log` | `examples/example_cva_csa.py` (`R=4`; PR #35) | all roots: every Greek within 0.7 s.e. of the bump; one root per pair 4–17 s.e. off |
+| `example_cva_csa.log` | `examples/example_cva_csa.py` (`R=4`; PR #35) | all roots: every Greek within 0.9 s.e. of the bump; one root per pair 4–14 s.e. off (signed dg/du, material Greeks) |
