@@ -18,7 +18,8 @@ import json, glob, sys, math, os
 
 TITLE = {"b1": "Benchmark 1: down-and-out call (GBM, 50 dates)", "b2": "Benchmark 2: 3-asset Phoenix autocallable (Heston)",
          "b3": "Benchmark 3: down-and-out call (GBM + Hull–White)", "credit": "Benchmark 4: credit-linked autocallable (σλ = 0.10)",
-         "lgm": "Benchmark 5: range accrual on a 3M LGM rate (252 days)"}
+         "lgm": "Benchmark 5: range accrual on a 3M LGM rate (252 days)",
+         "cva_csa": "Benchmark 6: CVA with a CSA (examples/example_cva_csa.py; path-dependent discontinuities)"}
 
 
 def fmt_n(n):
@@ -107,9 +108,21 @@ def table(folder, prod):
         for k in S:
             S[k] += [with_rmse(r, d["R"], G) for r in d["rows"][k]]
     KN = kn_groups(folder, prod, G)
-    lines = [f"### {TITLE[prod]}", "", "| | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
+    hf = os.path.join(folder, f"hybrid_{prod}.json")
+    HY = json.load(open(hf)) if os.path.exists(hf) else None          # bench_hybrid_check.py: choice + bitwise check
+    lines = [f"### {TITLE[prod]}", ""]
+    if HY:
+        lines += [f"Hybrid (auto_hybrid.py, target {HY['target']}): families {HY['families']} -> **{HY['choice']}**; "
+                  f"bitwise equal to the run of '{HY['row']}' on the same paths: {HY['bitwise']}.", ""]
+    lines += ["| | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
     for tgt in (0.01, 0.005):
         lines.append(f"| ***RMSE ≤ {tgt * 100:g}%*** |" + " |" * len(names))
+        if HY and HY["bitwise"]:
+            for src, extra in (("MC", 0.0), ("Sobol", rot)):
+                rows = P["rows"].get(f"{HY['row']} + {src}")
+                if rows:
+                    lines.append(f"| **hybrid (auto) + {src}{', option B' if src == 'Sobol' else ''}** | " +
+                                 " | ".join(f"**{cell_corr(rows, i, tgt * abs(G[i]), extra)}**" for i in range(len(names))) + " |")
         for k, rows in S.items():
             if rows:
                 lines.append(f"| {k} | " + " | ".join(cell_rmse(rows, i, tgt * abs(G[i]), G, "ε") for i in range(len(names))) + " |")
@@ -124,5 +137,6 @@ def table(folder, prod):
 
 
 if __name__ == "__main__":
-    folder = sys.argv[1]; prods = sys.argv[2:] or ["b1", "b2", "b3", "credit", "lgm"]
+    folder = sys.argv[1]; prods = sys.argv[2:] or [p for p in ["b1", "b2", "b3", "credit", "lgm", "cva_csa"]
+                                                   if glob.glob(os.path.join(folder, f"paths_{p}*.json"))]
     print("\n\n".join(table(folder, p) for p in prods))

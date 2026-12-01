@@ -1,0 +1,65 @@
+# The hybrid driver: the method chosen per family of discontinuities
+
+`auto_hybrid.AutoHybridDriver` looks at the tape and chooses, for each family of discontinuities, the method that is
+exact for the requested target and cheapest. The decision uses pilot paths only; the pricing code is not marked up
+(except for declaring an event if the continuous event time is wanted).
+
+## Families (detected on the tape)
+
+| family | signature on pilot paths | examples |
+|---|---|---|
+| **coin** | an input normal that only selects the branch of its comparisons (`coins.py`) | default by intensity: $`E=-\log\Phi(-z_E)`$ |
+| **chain** | comparisons $`g_1\le g_2\le\dots\le g_N`$ on every pilot path: an accumulator against one threshold, one per step | variance budget of a timer option; default by intensity |
+| **multi-root** | $`u\mapsto g(z+uv)`$ crosses zero more than once | margin calls of a CSA |
+| **cascade** | crossing $`g_i`$ makes other $`g_j`$ jump | alive flags of an autocall; collateral |
+| **dated** | one crossing per line | barriers, coupons and autocalls on dates |
+
+## Methods
+
+**Target `"discrete"`: the derivative of the grid model**, as observed contractually on dates.
+- **coin** — exact integration over the coin: closed-form root and weight, no root finding ([README, coins](../README.md)).
+- **multi-root** — δ-correction over every crossing of the line: a partition of unity along the line, one crossing per piece, and the **signed** $`\partial_u g`$ in the weight.
+- **cascade, dated, short chain** — δ-correction, one root per (path, switch); cascades are accepted as part of the jump.
+
+**Target `"continuous"`: the derivative with a continuous event time**, for a long chain with a declared `event_time.AccumulatorEvent`.
+- The event-time correction of Kovalov & Naumann, second order with the 1-D quadrature generator: one term per event instead of one root per step ([comparison](comparison_kovalov_naumann.md)).
+- δ-correction on all other discontinuities.
+
+For a fixed-threshold accumulator on a discrete schedule the two targets differ by $`\approx c/\sqrt N`$ (timer, $`\xi=0.5`$: about 6% at daily steps). The target is a modelling decision:
+- a default is continuous by nature;
+- a contractual observation schedule is discrete.
+
+**Formula of the δ-term with several crossings.** For a.e. $`w`$, the crossings $`u^*_r`$ of the line with $`\partial_u g\neq0`$ contribute
+
+```math
+\sum_r \Delta_r F\,\frac{\varphi(u^*_r)}{\partial_u g(Z^*_r)}\,\frac{\partial g}{\partial\theta}\Big|_{Z^*_r},\qquad
+\Delta_r F=\lim_{\varepsilon\downarrow0}\big[F(Z^*_r+\varepsilon v)-F(Z^*_r-\varepsilon v)\big].
+```
+
+At a decreasing crossing both $`\Delta_rF`$ and $`\partial_u g`$ change sign. With $`|\partial_u g|`$ such crossings would be subtracted. Exact check, $`F=\mathbb 1\{1+\theta+0.5z_1-z_1^2>0\}`$: all crossings give 0.22787 ± 0.00016 against the exact 0.22789.
+
+## Where each method wins (measured)
+
+Paths and time per estimate to an RMSE of 1% of the Greek (10 threads; Sobol option B, its one-off pilot after the "/"; full tables: [accuracy_tables.md](accuracy_tables.md)):
+
+| benchmark | Greek | hybrid chooses | its cost | the alternatives |
+|---|---|---|---|---|
+| B1 down-and-out (GBM) | ∂V/∂σ | δ (dated) | 8K (0.72 s / 0.81 s) | smoothing 1M (0.54 s + ε calibration 3.7 s); GVA-integral 32K (3.8 s) |
+| B2 Phoenix (Heston) | ∂V/∂S1 | δ (cascades) | 16K (1.3 s / 1.4 s) | smoothing 512K (0.19 s + ε 1.3 s); GVA-integral unreachable |
+| B4 credit autocall | ∂V/∂λ0 | coin + δ | 2K (1.2 s / 4.3 s) | event time 2nd order 4K (3.3 s); smoothing ≈70M |
+| B5 LGM range accrual | ∂V/∂λ0 | coin + δ | ≤256 (23 s / 72 s) | event time 2nd order ≤256 (21 s); smoothing ≈23M |
+| B6 CVA with a CSA | ∂V/∂σ, ∂V/∂r0 | δ, all crossings | see accuracy tables | one root per pair: 4–14 s.e. off the bump |
+| timer option (continuous) | ∂V/∂v0 | event time, 2nd order | see the timer tables | δ on every step: cost × steps |
+
+Known limits:
+- **Sobol gains little where the corrected estimator still jumps along the path:**
+  - B2: the autocall jump, "100 now" against the whole future;
+  - B6: cascades of the collateral.
+- **The event-time term has heavy tails** (index $`1+\nu`$) for a CIR-type rate with $`\nu=2\kappa\theta/\xi^2<1`$. The driver then falls back to δ for that event.
+
+## Reproduce
+
+```
+OPENBLAS_NUM_THREADS=1 OUT_DIR=<folder> python benchmarks/bench_hybrid_check.py   # families, choice, bitwise check
+python benchmarks/make_accuracy_tables.py <folder>                                  # tables with the hybrid row first
+```
