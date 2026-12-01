@@ -282,26 +282,29 @@ an exponential threshold (default) the exact integration of the threshold here i
 
 ## Path-dependent discontinuities: CVA with a CSA
 
-`examples/example_cva_csa.py`: CVA of a collateralised swap portfolio (one-factor Gaussian short rate, five swaps,
-monthly margin calls with thresholds and a minimum transfer amount written with `aadc.iif`: 240 discontinuities).
-The collateral carries the outcome of every earlier margin call, which breaks three assumptions that hold on
-benchmarks 1–5:
+`examples/example_cva_csa.py`: CVA of a collateralised swap portfolio (one-factor Gaussian short rate, five swaps at the
+money, monthly margin calls with thresholds ±0.10 and a minimum transfer amount 0.02 written with `aadc.iif`: 240
+discontinuities). The Greeks are material against the CVA: one volatility point moves it by +45%, one per cent of r0 by
+−18%, 0.02 of the hazard rate by +90%. The collateral carries the outcome of every earlier margin call, which breaks
+three assumptions that hold on benchmarks 1–5:
 
 * crossing one boundary makes later switch functions **jump** (a cascade) — part of the same payoff jump, not a second
   boundary (`cascade_jumps`, default; a "root" where $`g_i`$ itself jumps through zero is rejected as `fake_root`);
 * a switch function $`g=\max(x,0)-\mathrm{MTA}`$ is flat at $`z=0`$ (`pilot_directions`, default: the direction from the
   mean unit gradient on 64 pilot paths);
 * along the line $`u\mapsto g(z+uv)`$ a switch function crosses zero **several times** (`all_roots`): Theorem 1 with a
-  partition of unity along the line, one root per piece, the contributions summed; the roots are found by an adaptive
-  scan of the line (a coarse grid, cells near zero subdivided) and bisection.
+  partition of unity along the line, one root per piece, with the **signed** $`\partial_u g`$ (at a decreasing crossing
+  the jump and the derivative both change sign); the roots are found by an adaptive scan of the line (a coarse grid,
+  cells near zero subdivided) and bisection. Exact check: $`F=\mathbb 1\{1+\theta+0.5z_1-z_1^2>0\}`$ (two crossings of
+  opposite slope): all roots 0.22787 ± 0.00016 against the exact 0.22789.
 
-8 × 1024 paths against a central bump with common random numbers on 262 144 paths:
+4 × 1024 paths against a central bump with common random numbers on 262 144 paths:
 
 | | $`\partial V/\partial\sigma`$ | $`\partial V/\partial r_0`$ | $`\partial V/\partial b`$ | $`\partial V/\partial h`$ | time / estimate |
 |---|---|---|---|---|---|
-| bump (h / 2h) | +0.00850 / +0.00853 | −0.01293 / −0.01291 | −0.00386 / −0.00383 | +0.03614 / +0.03614 | |
-| one root per pair | +0.01624 (+27 sd) | −0.01634 (−24 sd) | −0.00507 (−22 sd) | +0.03605 (−0.8 sd) | 40 s |
-| **all roots** | **+0.00823 (−0.9 sd)** | **−0.01293 (0.0 sd)** | **−0.00384 (+0.3 sd)** | +0.03605 (−0.8 sd) | 214 s |
+| bump (h / 2h) | +0.1311 / +0.1326 | −0.0512 / −0.0515 | −0.0127 / −0.0128 | +0.1288 / +0.1288 | |
+| one root per pair | +0.1561 (+3.8 sd) | −0.0600 (−14 sd) | −0.0148 (−8.5 sd) | +0.1273 (−1.9 sd) | 39 s |
+| **all roots** | **+0.1288 (−0.4 sd)** | **−0.0519 (−0.9 sd)** | **−0.0129 (−0.9 sd)** | +0.1273 (−1.9 sd) | 220 s |
 
 The all-roots mode is off by default (`all_roots=None`; `"auto"` switches it on for the indicators with several
 crossings on the pilot paths); benchmarks 1–5 are bitwise unchanged.

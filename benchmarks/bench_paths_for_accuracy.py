@@ -13,6 +13,7 @@ bench_lgm_range_accrual.py), so their RMSE is the standard deviation of one esti
 (independent MC seeds / independent scramblings, option B) on N = 2^M_LO .. 2^M_HI; the smallest N whose standard
 deviation is <= target |Greek| is reported, with its time (10 threads; generation of the random inputs excluded).
 |Greek| is taken from the most accurate estimate (coin + Sobol at the largest N).
+PRODUCT=cva_csa: the CVA with a CSA of examples/example_cva_csa.py (correction with all_roots=True).
 PRODUCT=b1|b2|b3: benchmarks 1-3 of bench_slides_benchmarks.py (correction only; plus Sobol option A, Brownian
 bridge on the tape layout). The one-off pilot time of option B (rotation_time_option_B) is saved in the JSON; the
 row times do not include it (the table adds it to every Sobol option-B estimate).
@@ -47,6 +48,13 @@ elif PROD in ("b1", "b2", "b3"):                                 # benchmarks 1-
     M_LO, M_HI = int(os.environ.get("M_LO", "8")), int(os.environ.get("M_HI", "16"))
     MODES = {"correction": dict()}
     H = list(t["h"][0])
+elif PROD == "cva_csa":                                         # CVA with a CSA (examples/example_cva_csa.py)
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "examples"))
+    import example_cva_csa as P
+    t = P.tape(); GREEKS = [0, 1, 3]                           # dV/dsigma, dV/dr0, dV/dh (dV/db is immaterial)
+    M_LO, M_HI = int(os.environ.get("M_LO", "8")), int(os.environ.get("M_HI", "12"))
+    MODES = {"correction, all roots": dict(all_roots=True)}
+    H = [0.0005, 0.0005, 0.0005, 0.0005]
 else:
     import bench_lgm_range_accrual as P
     t = P.record(True); GREEKS = [0, 1, 2]                     # dV/dR0, dV/dsigma_r, dV/dlambda0
@@ -109,7 +117,7 @@ for k in GREEKS:
         r2.append(np.asarray(aadc.evaluate(funcs=t["fn"], request={t["rP"]: []}, inputs=inp, workers=THREADS)[0][t["rP"]]))
     tpath.append((time.perf_counter() - t0) / BUMP_M)
     sd.append(float(np.std((r2[0] - r2[1]) / (2 * h), ddof=1)))
-best = rows[[k for k in rows if ("coin" in k or PROD.startswith("b")) and k.endswith("+ Sobol")][0]][-1]["mean"]
+best = rows[[k for k in rows if ("coin" in k or "all roots" in k or PROD.startswith("b")) and k.endswith("+ Sobol")][0]][-1]["mean"]
 out = dict(product=PROD, names=NAMES, greek=best, rows=rows, bump=dict(sd=sd, time_per_path=tpath, h=[H[k] for k in GREEKS]), R=R,
            rotation_time_option_B=ROTATION_TIME, n_pilot=q.n_pilot)
 if os.environ.get("OUT"):

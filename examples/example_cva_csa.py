@@ -20,8 +20,8 @@ root on the line, a partition of unity along the line with one root per piece).
 Greeks dV/dsigma, dV/dr0, dV/db, dV/dh by the correction (one root per pair vs all roots) against a central bump with
 common random numbers (steps h and 2h).
 Usage: OPENBLAS_NUM_THREADS=1 python examples/example_cva_csa.py     (THREADS=10, R=8, N=1024, M_BUMP=262144)
-Result (8 x 1024 paths; bump 262144 paths): all roots -- every Greek within 1 s.e. of the bump (sigma -0.9, r0 0.0, b +0.3,
-h -0.8 sd); one root per pair -- 22-27 sd off on sigma, r0, b. Time per estimate (10 threads): 40 s one root, 214 s all roots.
+Result (4 x 1024 paths; bump 262144 paths): all roots -- every Greek within 0.9 s.e. of the bump; one root per pair --
+4-14 sd off on sigma, r0, b (dV/dh has no discontinuity). Time per estimate (10 threads): 39 s one root, 220 s all roots.
 """
 import sys, os, io, math, time, contextlib
 import numpy as np
@@ -32,10 +32,21 @@ from aadc_extensions import compile_tape
 
 THREADS, R, N = int(os.environ.get("THREADS", "10")), int(os.environ.get("R", "8")), int(os.environ.get("N", "1024"))
 M_BUMP = int(os.environ.get("M_BUMP", str(1 << 18)))
-A, B, SIG, R0, HAZ, REC = 0.05, 0.03, 0.01, 0.02, 0.02, 0.4           # model, hazard rate, recovery
+A, B, SIG, R0, HAZ, REC = 0.05, 0.03, 0.01, 0.03, 0.02, 0.4           # model (r0 = b: no deterministic drift), hazard, recovery
 YEARS, STEPS_PER_YEAR = 10, 12
-TH_UP, TH_DN, MTA = 0.02, -0.02, 0.01                                  # CSA (portfolio notional ~1)
-SWAPS = [(+1.0, 0.025, 10), (-0.8, 0.020, 7), (+0.6, 0.030, 5), (-0.5, 0.018, 3), (+0.4, 0.022, 8)]   # (notional: + payer, fixed rate, years)
+TH_UP, TH_DN, MTA = 0.10, -0.10, 0.02                                  # CSA (portfolio notional ~2)
+_SW = [(+1.0, 10), (+0.6, 5), (-0.3, 3), (+0.4, 8), (+0.5, 7)]       # (notional: + payer, years): net payer, at the money
+# Greeks chosen to be material against the CVA: per 1 vol point dV/dsigma ~ +45% of the CVA, per 1% of r0 ~ -18%,
+# per 0.02 of the hazard rate ~ +90% (the mean-reversion level b moves the CVA by only ~4% per 1% and is not reported).
+
+
+def _par(T):
+    """fixed rate of a swap at the money at t = 0 (annual payments, Vasicek bonds)"""
+    p = [bond(R0, float(j), A, B, SIG) for j in range(1, T + 1)]
+    return (1.0 - p[-1]) / sum(p)
+
+
+SWAPS = None                                                            # (notional, fixed rate, years), set below
 c = aadc.idouble
 
 
@@ -53,10 +64,17 @@ def bond_a(r, tau, b, s):
     return aadc.math.exp(lnA - r * Bt)
 
 
+def _swaps():
+    global SWAPS
+    if SWAPS is None:
+        SWAPS = [(nt, _par(T), T) for nt, T in _SW]
+    return SWAPS
+
+
 def portfolio(r, t, b, s):
     """value at time t of the remaining swaps (floating leg: a period that started before t is valued from t)"""
     v = c(0.0)
-    for nt, k, T in SWAPS:
+    for nt, k, T in _swaps():
         for j in range(1, T + 1):
             tj = float(j)
             if tj <= t + 1e-12:
@@ -68,8 +86,10 @@ def portfolio(r, t, b, s):
     return v
 
 
-def record():
-    fn = aadc.Functions(); fn.start_recording(register_switches=aadc.SWITCH_JUMP)
+def record(smooth=None):
+    """the tape; smooth=eps: every MTA test replaced by a logistic of width eps x MTA (the smoothing baseline)"""
+    fn = aadc.Functions(); fn.start_recording(register_switches=None if smooth else aadc.SWITCH_JUMP)
+    sig = lambda x: 1.0 / (1.0 + aadc.math.exp(-x * (1.0 / (smooth * MTA))))
     s = c(SIG); a_s = s.mark_as_input()
     r = c(R0); a_r = r.mark_as_input()
     b = c(B); a_b = b.mark_as_input()
@@ -85,15 +105,24 @@ def record():
         t = (k + 1) * dt
         v = portfolio(r, t, b, s)
         up = aadc.math.max(v - coll - TH_UP, c(0.0))
-        coll = coll + aadc.iif(up < MTA, c(0.0), up)
+        coll = coll + (up * sig(up - MTA) if smooth else aadc.iif(up < MTA, c(0.0), up))
         dn = aadc.math.min(v - coll - TH_DN, c(0.0))
-        coll = coll + aadc.iif(dn > -MTA, c(0.0), dn)
+        coll = coll + (dn * sig(-MTA - dn) if smooth else aadc.iif(dn > -MTA, c(0.0), dn))
         q = aadc.math.exp(-h * t)
         cva = cva + (1.0 - REC) * aadc.math.exp(-disc_int) * aadc.math.max(v - coll, c(0.0)) * (q_prev - q)
         q_prev = q
     rC = cva.mark_as_output(); fn.stop_recording()
     th = [a_s, a_r, a_b, a_h]
     return fn, rC, za, th, {a_s: SIG, a_r: R0, a_b: B, a_h: HAZ}
+
+
+NAMES = ["dV/dsigma", "dV/dr0", "dV/db", "dV/dh"]
+
+
+def tape(smooth=None):
+    """the benchmark interface of benchmarks/*_paths*.py"""
+    fn, rC, za, th, thv = record(smooth)
+    return dict(fn=fn, rP=rC, za=za, th=th, thv=thv, names=NAMES, defaults=[])
 
 
 if __name__ == "__main__":

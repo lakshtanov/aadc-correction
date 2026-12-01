@@ -453,7 +453,8 @@ class CorrectionDriverVec2:
         _, vdg, jt = self.vf_ind.newton_step_columns(colf(p, du), self.indicator_res[i], v_i)
         ok, p_up, p_dn, fake, n_casc = self._jump_bracket(i, colf, p, du, err, vdg)
         use = ok & (np.abs(vdg) > 1e-15)
-        w = np.where(use, phi_normal_vec(us) / np.maximum(np.abs(vdg), 1e-300), 0.0)
+        # signed dg/du: at a root where g decreases along v the jump P(+) - P(-) has the opposite sign (Leibniz rule)
+        w = np.where(use, phi_normal_vec(us) / np.where(use, vdg, 1.0), 0.0)
         if self.indicator_types[i] == 'jump' and jt is not None:
             for t in range(self.n_theta):
                 sum_correction[t] += float(np.sum((p_up - p_dn) * w * jt[:, t]))
@@ -576,7 +577,7 @@ class CorrectionDriverVec2:
         if not np.any(good_vdg):
             return sum_correction, n_keep, 0, n_unconv - n_far, n_far
 
-        phi_vals = phi_normal_vec(u1[conv]) / np.abs(vdg_final)
+        phi_vals = phi_normal_vec(u1[conv]) / np.where(good_vdg, vdg_final, 1.0)   # signed dg/du (Leibniz rule)
 
         # Bracket the boundary: z* +- eps v must differ in the sign of indicator i only.
         err = root_err_u[conv]
@@ -643,7 +644,7 @@ class CorrectionDriverVec2:
                 slope_jump = jt_above[:, 0, :] - jt_below[:, 0, :]  # (n_conv, n_theta)
                 for k in range(self.n_theta):
                     # For kink: no dg/dθ factor — the slope jump IS the correction integrand
-                    contrib = slope_jump[:, k] * phi_vals
+                    contrib = slope_jump[:, k] * np.abs(phi_vals)          # (kink branch unchanged)
                     contrib[~use] = 0.0
                     sum_correction[k] += contrib.sum()
 
