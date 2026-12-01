@@ -268,6 +268,8 @@ every credit Greek (credit autocallable: 2K paths, 1.2 s for 1% on dV/dlambda0, 
 cannot reach the target at all); smoothing is faster on deltas and on the rate Greeks, and on the 3-asset Phoenix, where
 Sobol helps the correction little (open problem). The full tables, including the Kovalov–Naumann methods, are in
 [docs/accuracy_tables.md](docs/accuracy_tables.md) (`benchmarks/bench_kn_paths.py`, `benchmarks/make_accuracy_tables.py`).
+The raw outputs behind all published numbers, with the commands that produced them: [results/README.md](results/README.md).
+
 ## Comparison with the Kovalov–Naumann corrections
 
 [docs/comparison_kovalov_naumann.md](docs/comparison_kovalov_naumann.md) compares this repository with two recent

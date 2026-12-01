@@ -1,0 +1,9 @@
+tape: 120 normals, 240 MTA tests on the tape
+
+CVA of a collateralised swap portfolio, 4 x 1024 paths; CRN central bump on 262144 paths (steps h, 2h)
+dV/dsigma  bump +0.13107±0.00060 / +0.13264±0.00049 | correction, one root per pair: +0.15635±0.00637 (+3.9σ) | correction, all roots: +0.12983±0.00564 (-0.2σ)
+dV/dr0     bump -0.05118±0.00037 / -0.05154±0.00029 | correction, one root per pair: -0.05974±0.00036 (-16.5σ) | correction, all roots: -0.05168±0.00058 (-0.7σ)
+dV/db      bump -0.01266±0.00016 / -0.01276±0.00012 | correction, one root per pair: -0.01465±0.00014 (-9.3σ) | correction, all roots: -0.01277±0.00018 (-0.5σ)
+dV/dh      bump +0.12878±0.00011 / +0.12878±0.00011 | correction, one root per pair: +0.12726±0.00077 (-1.9σ) | correction, all roots: +0.12726±0.00077 (-1.9σ)
+correction, one root per pair: 38.0s per estimate; indicators with a direction 218; per estimate: cascades 131465, fake roots 13704, unresolved 0, roots (all-roots mode) 0
+correction, all roots: 218.1s per estimate; indicators with a direction 218; per estimate: cascades 180606, fake roots 312577, unresolved 0, roots (all-roots mode) 270091
