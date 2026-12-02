@@ -25,8 +25,9 @@ recorded with every comparison replaced by a logistic of width eps): pathwise AA
 calibrated on n_calib common paths: the largest eps of the grid with |S(eps) - S(eps_min)| + 2 s.e. below half the
 target accuracy (the bias of eps_min is the smallest of the grid; differences on common paths have a small error;
 the calibration cost is part of the setup). The corrected estimator is not used for the calibration: on such products
-its noise per path is as large as the bias to detect. Without a
-smooth tape and with at most BUMP_MAX Greeks: central bump with common random numbers (2 forward passes per Greek).
+its noise per path is as large as the bias to detect. If no eps
+reaches the target (bias) or there is no smooth tape, and there are at most bump_max (4) Greeks: central bump with
+common random numbers (2 forward passes per Greek). Otherwise the delta correction with all crossings.
 The choice and the families are in driver.choice, driver.families. All replays: compiled tape, vectorised, threads.
 Mathematics and measurements: docs/hybrid.md.
 """
@@ -80,7 +81,7 @@ class AutoHybridDriver:
 
     def __init__(self, funcs, payoff_res, z_args, theta_args, events=None, target="discrete", defaults=None,
                  num_threads=10, min_chain=20, smooth_tape=None, eps_grid=(0.03, 0.1, 0.3, 1.0, 3.0), target_rel=0.01,
-                 n_calib=1 << 16, max_roots=20.0, bump_max=2, bump_h=None, tail_min=2.3, n_tail=4096, **kw):
+                 n_calib=1 << 16, max_roots=20.0, bump_max=4, bump_h=None, tail_min=2.3, n_tail=4096, **kw):
         if target not in ("discrete", "continuous"):
             raise ValueError("target: 'discrete' (grid model) or 'continuous' (event time)")
         self.args = (funcs, payoff_res, z_args, theta_args)
@@ -94,6 +95,8 @@ class AutoHybridDriver:
 
     def precompute_directions(self, theta_values):
         funcs, payoff_res, z_args, theta_args = self.args
+        from aadc_extensions import compile_tape
+        compile_tape(funcs)                                         # compiled kernels for every replay (bump included)
         probe = CorrectionDriverVec2(funcs, payoff_res, z_args, theta_args, num_threads=self.num_threads, coins="auto",
                                      defaults=self.defaults)
         with contextlib.redirect_stdout(io.StringIO()):
@@ -114,16 +117,19 @@ class AutoHybridDriver:
                 self.choice = "event-time term, 2nd order (1-D quadrature) + delta"
                 self.theta_values = getattr(drv, "theta_values", theta_values)
                 return
-            self.choice_note = f"event-time tails (Hill index {ti}) below {self.tail_min}: delta instead"
-        if fam["multi_root"] and len(fam["multi_root"]) * self._roots_per_line(probe, fam) > self.max_roots \
-                and (self.smooth_tape is not None or len(theta_args) <= self.bump_max):
-            if self.smooth_tape is not None:
-                self._calibrate_smoothing(theta_values, probe, fam)
-            else:
-                self.mode, self.choice = "bump", "central bump with common random numbers (%d Greeks)" % len(theta_args)
-            self.theta_values = theta_values
-            return
-        else:
+            self.choice_note = (f"event-time tails (Hill index {ti}) below {self.tail_min}: delta instead -- the derivative"
+                                f" of the grid model, not of the continuous event time")
+        if fam["multi_root"] and len(fam["multi_root"]) * self._roots_per_line(probe, fam) > self.max_roots:
+            if self.smooth_tape is not None and self._calibrate_smoothing(theta_values, probe, fam) is not None:
+                self.theta_values = theta_values
+                return
+            if len(theta_args) <= self.bump_max:
+                self.mode = "bump"
+                self.choice = ("central bump with common random numbers (%d Greeks)" % len(theta_args) +
+                               ("; smoothing cannot reach %g%% (bias)" % (100 * self.target_rel) if self.smooth_tape else ""))
+                self.theta_values = theta_values
+                return
+        if self.driver is None:                                     # the delta correction
             kw = dict(self.kw)
             if fam["multi_root"]:
                 kw["all_roots"] = set(fam["multi_root"])
@@ -147,29 +153,69 @@ class AutoHybridDriver:
             tot += (np.sign(g[:, 1:]) != np.sign(g[:, :-1])).sum(1).mean()
         return tot / max(1, min(8, len(fam["multi_root"])))
 
-    def _calibrate_smoothing(self, theta_values, probe, fam, batches=8):
-        """eps: the largest of the grid with |S(eps) - S(eps_min)| + 2 s.e. <= target/2, on n_calib common paths"""
+    def _calibrate_smoothing(self, theta_values, probe, fam, batches=8, n_fit=3):
+        """eps of the grid with the fewest paths to the target RMSE, or None if no eps reaches it. On n_calib common
+        paths: S(eps) and its error (batches) for every eps; S(eps) = G + c eps fitted by weighted least squares on the
+        n_fit smallest eps (weights 1/s.e.^2: a very sharp logistic is noisy and gets little weight); bias b = c eps;
+        variance per path v(eps); N(eps) = v / (target^2 - b^2) for the worst Greek, target = target_rel |G|; eps with
+        |b| + 2 s.e.(b) >= target are excluded."""
         import aadc, time
+        from aadc_extensions import compile_tape
         funcs, payoff_res, z_args, theta_args = self.args
         t0 = time.perf_counter()
         Zc = np.random.default_rng(20261202).standard_normal((self.n_calib, len(z_args)))
-        tapes, S = {}, {}
-        for eps in sorted(self.eps_grid):
-            t = tapes[eps] = self.smooth_tape(eps)
+        grid = sorted(self.eps_grid); tapes, mean, se, var = {}, {}, {}, {}
+        for eps in grid:
+            t = tapes[eps] = self.smooth_tape(eps); compile_tape(t["fn"])
             inp = {a: np.ascontiguousarray(Zc[:, j]) for j, a in enumerate(t["za"])}; inp.update(t["thv"])
+            t1 = time.perf_counter()
             _, dd, _ = aadc.evaluate(funcs=t["fn"], request={t["rP"]: list(t["th"])}, inputs=inp, workers=self.num_threads)
-            S[eps] = np.array([np.asarray(dd[t["rP"]][a]) for a in t["th"]])            # (n_theta, n_calib) per path
-        e0 = min(self.eps_grid); g0 = S[e0].mean(1); best = e0; self.calibration = []
-        for eps in sorted(self.eps_grid):
-            dif = S[eps] - S[e0]; m = dif.mean(1)
-            se = dif.reshape(len(theta_args), batches, -1).mean(2).std(1, ddof=1) / np.sqrt(batches)
-            ok = np.all(np.abs(m) + 2.0 * se <= 0.5 * self.target_rel * np.abs(g0))
-            self.calibration.append(dict(eps=eps, rel_shift=(m / np.abs(g0)).tolist(), rel_se=(se / np.abs(g0)).tolist(), ok=bool(ok)))
-            if ok:
-                best = eps
-        self.mode, self.smooth, self.eps = "smoothing", tapes[best], best
+            tpp = (time.perf_counter() - t1) / self.n_calib                             # time per path
+            P = np.array([np.asarray(dd[t["rP"]][a]) for a in t["th"]])                 # (n_theta, n_calib)
+            mean[eps] = P.mean(1); var[eps] = P.var(1, ddof=1); tpath = tpp
+            se[eps] = P.reshape(len(theta_args), batches, -1).mean(2).std(1, ddof=1) / np.sqrt(batches)
+        fit = grid[:n_fit]; E = np.array(fit); self.calibration = []
+        G = np.zeros(len(theta_args)); c = np.zeros(len(theta_args)); c_se = np.zeros(len(theta_args))
+        for k in range(len(theta_args)):
+            w = 1.0 / np.maximum(np.array([se[e][k] for e in fit]) ** 2, 1e-300); y = np.array([mean[e][k] for e in fit])
+            A = np.column_stack([np.ones_like(E), E]); W = np.diag(w)
+            cov = np.linalg.inv(A.T @ W @ A); beta = cov @ A.T @ W @ y
+            G[k], c[k], c_se[k] = beta[0], beta[1], np.sqrt(cov[1, 1])
+        tgt = self.target_rel * np.abs(G); best, best_n = None, np.inf
+        for eps in grid:
+            b = c * eps; b_se = c_se * eps
+            ok = bool(np.all(np.abs(b) + 2.0 * b_se < tgt))
+            n_need = float(np.max(var[eps] / np.maximum(tgt ** 2 - b ** 2, 1e-300))) if ok else np.inf
+            self.calibration.append(dict(eps=eps, rel_bias=(b / np.abs(G)).tolist(), rel_bias_se=(b_se / np.abs(G)).tolist(),
+                                         n_to_target=n_need))
+            if n_need < best_n:
+                best, best_n = eps, n_need
+        # the CRN bump on the same paths (few Greeks): variance per path and time per path, bias O(h^2) neglected
+        t_smooth = best_n * tpath if best is not None else np.inf; t_bump = np.inf
+        if len(theta_args) <= self.bump_max:
+            base = {a: np.ascontiguousarray(Zc[:, j]) for j, a in enumerate(z_args)}; vb = []; t1 = time.perf_counter()
+            for a in theta_args:
+                h = (self.bump_h or {}).get(a, 1e-4 * max(1.0, abs(theta_values[a]))); v2 = []
+                for sg in (1, -1):
+                    inp = dict(base); inp.update(theta_values); inp[a] = theta_values[a] + sg * h
+                    v2.append(np.asarray(aadc.evaluate(funcs=funcs, request={payoff_res: []}, inputs=inp, workers=self.num_threads)[0][payoff_res]))
+                vb.append(np.var((v2[0] - v2[1]) / (2 * h), ddof=1))
+            tb = (time.perf_counter() - t1) / self.n_calib
+            n_bump = float(np.max(np.array(vb) / np.maximum(tgt ** 2, 1e-300))); t_bump = n_bump * tb
+            self.calibration.append(dict(method="bump", n_to_target=n_bump, time_to_target=t_bump))
+        self.calibration.append(dict(method="smoothing", eps=best, n_to_target=best_n, time_to_target=t_smooth))
         self.calibration_time = time.perf_counter() - t0
-        self.choice = f"calibrated smoothing, eps={best:g} (|S(eps) - S({e0:g})| + 2 s.e. <= {50 * self.target_rel:g}% on {self.n_calib} paths)"
+        if not np.isfinite(min(t_smooth, t_bump)):
+            return None
+        if t_bump < t_smooth:
+            self.mode = "bump"
+            self.choice = (f"central bump with common random numbers ({len(theta_args)} Greeks): ~{t_bump:.3g}s to "
+                           f"{100 * self.target_rel:g}% against ~{t_smooth:.3g}s for the best smoothing")
+            return "bump"
+        self.mode, self.smooth, self.eps = "smoothing", tapes[best], best
+        self.choice = (f"calibrated smoothing, eps={best:g}: ~{t_smooth:.3g}s to {100 * self.target_rel:g}% "
+                       f"(bump ~{t_bump:.3g}s; {self.n_calib} calibration paths)")
+        return best
 
     def run(self, Z):
         if self.mode == "smoothing":

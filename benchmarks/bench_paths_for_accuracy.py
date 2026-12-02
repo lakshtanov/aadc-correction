@@ -129,9 +129,10 @@ for k in GREEKS:
         r2.append(np.asarray(aadc.evaluate(funcs=t["fn"], request={t["rP"]: []}, inputs=inp, workers=THREADS)[0][t["rP"]]))
     tpath.append((time.perf_counter() - t0) / BUMP_M)
     sd.append(float(np.std((r2[0] - r2[1]) / (2 * h), ddof=1)))
-best = rows[[k for k in rows if ("coin" in k or "all roots" in k or PROD.startswith("b")) and k.endswith("+ Sobol")][0]][-1]["mean"]
-if os.environ.get("REF_GREEK"):                                     # an external reference (e.g. a larger corrected run)
+if os.environ.get("REF_GREEK"):                                     # an external reference (e.g. a large bump)
     best = [float(x) for x in os.environ["REF_GREEK"].split(",")]
+else:
+    best = rows[[k for k in rows if ("coin" in k or "all roots" in k or PROD.startswith("b")) and k.endswith("+ Sobol")][0]][-1]["mean"]
 out = dict(product=PROD, names=NAMES, greek=best, rows=rows, bump=dict(sd=sd, time_per_path=tpath, h=[H[k] for k in GREEKS]), R=R,
            rotation_time_option_B=ROTATION_TIME, n_pilot=q.n_pilot, hybrid=HYB_INFO or None)
 if os.environ.get("OUT"):
