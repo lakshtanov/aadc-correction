@@ -47,6 +47,9 @@ def cell_corr(rows, i, tgt, extra=0.0):
     return f"≈{fmt_big(n_need)} (≈{ftime(r['time'] * n_need / r['N'] + extra)})"
 
 
+REF_SE = None          # standard errors of the reference Greeks (set per table): part of every significance test
+
+
 def cell_rmse(rows, i, tgt, ref, calib_label):
     ok = [r for r in rows if r["rmse"][i] <= tgt]
     if ok:
@@ -58,8 +61,9 @@ def cell_rmse(rows, i, tgt, ref, calib_label):
     for e in sorted({r.get("eps", 0.0) for r in rows}):
         big = max((r for r in rows if r.get("eps", 0.0) == e), key=lambda r: r["N"])
         bias, sd = abs(big["mean"][i] - ref[i]), big["std"][i]
-        if bias - 2 * sd / math.sqrt(big["R"]) > tgt:
-            floors.append(bias - 2 * sd / math.sqrt(big["R"])); continue
+        err = math.sqrt(sd ** 2 / big["R"] + (REF_SE[i] ** 2 if REF_SE else 0.0))   # method and reference
+        if bias - 2 * err > tgt:
+            floors.append(bias - 2 * err); continue
         room = tgt ** 2 - bias ** 2
         if room <= 0:
             weak.append(bias); continue
@@ -100,6 +104,13 @@ def kn_groups(folder, prod, G):
 def table(folder, prod):
     pf = next(p for p in (os.path.join(folder, f"paths_{prod}.json"), os.path.join(folder, f"paths_{prod}_v2.json")) if os.path.exists(p))
     P = json.load(open(pf)); names, G = P["names"], P["greek"]
+    global REF_SE
+    if P.get("greek_se"):                                              # an external reference with its error
+        REF_SE = P["greek_se"]
+    else:                                                              # the reference row: last N of the corrected Sobol run
+        key = [k for k in P["rows"] if ("coin" in k or "all roots" in k or prod.startswith("b")) and k.endswith("+ Sobol")]
+        last = P["rows"][key[0]][-1] if key else None
+        REF_SE = [s_ / math.sqrt(last["R"]) for s_ in last["std"]] if last else None
     P["rows"] = {k: v for k, v in P["rows"].items() if "default directions" not in k}
     rot = P["rotation_time_option_B"]
     S = {"smoothing + MC": [], "smoothing + Sobol": []}
