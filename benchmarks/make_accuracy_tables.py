@@ -72,6 +72,8 @@ def cell_rmse(rows, i, tgt, ref, calib_label):
             best = (n_need, t_need)
     if best is not None:
         return f"≈{fmt_big(best[0])} (≈{ftime(best[1])})"
+    if weak:                                                       # some eps not proven biased: no claim of a floor
+        return f"not reached by {fmt_n(max(r['N'] for r in rows))} (\\|mean−ref\\| ≈ {100 * min(weak) / abs(ref[i]):.2f}%, not significant)"
     if not floors:
         return f"not reached by {fmt_n(max(r['N'] for r in rows))} (\\|mean−ref\\| ≈ {100 * min(weak) / abs(ref[i]):.2f}%, not significant)"
     pct = 100 * min(floors) / abs(ref[i])
@@ -123,26 +125,31 @@ def table(folder, prod):
     HY = json.load(open(hf)) if os.path.exists(hf) else None          # bench_hybrid_check.py: choice + bitwise check
     lines = [f"### {TITLE[prod]}", ""]
     if HY:
-        lines += [f"Hybrid (auto_hybrid.py, target {HY['target']}): families {HY['families']} -> **{HY['choice']}**; "
-                  f"bitwise equal to the run of '{HY['row']}' on the same paths: {HY['bitwise']}.", ""]
+        how = (f"bitwise equal to the run of '{HY['row']}' on the same paths: {HY['bitwise']}" if HY["bitwise"] is not None
+               else "its rows are its own run (below)")
+        lines += [f"Hybrid (auto_hybrid.py, target {HY['target']}): families {HY['families']} -> **{HY['choice']}**; {how}.", ""]
     lines += ["| | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
     for tgt in (0.01, 0.005):
         lines.append(f"| ***RMSE ≤ {tgt * 100:g}%*** |" + " |" * len(names))
+        # 1) the hybrid first: its own run, or the run of the driver it chose (bitwise checked)
+        for k, rows in P["rows"].items():
+            if k.startswith("hybrid"):
+                rr = [with_rmse(x, x.get("R", P.get("R", 8)), G) for x in rows]
+                setup = (P.get("hybrid") or {}).get("setup", 0.0) + (rot if k.endswith("+ Sobol") else 0.0)
+                lines.append(f"| **{k}** (setup {ftime(setup)}) | " +
+                             " | ".join(f"**{cell_rmse(rr, i, tgt * abs(G[i]), G, 'ε')}**" for i in range(len(names))) + " |")
         if HY and HY["bitwise"]:
             for src, extra in (("MC", 0.0), ("Sobol", rot)):
                 rows = P["rows"].get(f"{HY['row']} + {src}")
                 if rows:
                     lines.append(f"| **hybrid (auto) + {src}{', option B' if src == 'Sobol' else ''}** | " +
                                  " | ".join(f"**{cell_corr(rows, i, tgt * abs(G[i]), extra)}**" for i in range(len(names))) + " |")
+        # 2) smoothing, 3) the correction, 4) Kovalov-Naumann
         for k, rows in S.items():
             if rows:
                 lines.append(f"| {k} | " + " | ".join(cell_rmse(rows, i, tgt * abs(G[i]), G, "ε") for i in range(len(names))) + " |")
-        for k, rows in sorted(P["rows"].items(), key=lambda kv: not kv[0].startswith("hybrid")):   # hybrid first
-            if k.startswith("hybrid"):                                   # a hybrid run of its own (smoothing may be biased)
-                rr = [with_rmse(x, x.get("R", P.get("R", 8)), G) for x in rows]
-                extra = (P.get("hybrid") or {}).get("setup", 0.0)
-                lines.insert(len(lines), f"| **{k}** (setup incl. calibration {ftime(extra)}) | " +
-                             " | ".join(f"**{cell_rmse(rr, i, tgt * abs(G[i]), G, 'ε')}**" for i in range(len(names))) + " |")
+        for k, rows in P["rows"].items():
+            if k.startswith("hybrid"):
                 continue
             sob = k.endswith("+ Sobol")
             lab = k + (", option B" if sob else "").replace(", option A", ", option A (model layout)")
