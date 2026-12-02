@@ -48,18 +48,21 @@ Paths and time per estimate to an RMSE of 1% of the Greek (10 threads; Sobol opt
 | B2 Phoenix (Heston) | ∂V/∂S1 | δ (cascades) | 16K (1.3 s / 1.4 s) | smoothing 512K (0.19 s + ε 1.3 s); GVA-integral unreachable |
 | B4 credit autocall | ∂V/∂λ0 | coin + δ | 2K (1.2 s / 4.3 s) | event time 2nd order 4K (3.3 s); smoothing ≈70M |
 | B5 LGM range accrual | ∂V/∂λ0 | coin + δ | ≤256 (23 s / 72 s) | event time 2nd order ≤256 (21 s); smoothing ≈23M |
-| B6 CVA with a CSA | ∂V/∂σ, ∂V/∂r0 | δ, all crossings | see accuracy tables | one root per pair: 4–14 s.e. off the bump |
-| timer option (continuous) | ∂V/∂v0 | event time, 2nd order | see the timer tables | δ on every step: cost × steps |
+| B6 CVA with a CSA | ∂V/∂σ | CRN bump, step per Greek (multi-root: 207 switches) | 128K (2.4 s) MC, 32K (0.78 s) Sobol; setup 22 s | δ all crossings ≈73K (≈3.9 h) MC; smoothing (oracle ε) 128K (0.69 s), but 0.5% not reached by 256K; δ one root per pair: biased, 4–14 s.e. off the bump |
+| timer, ξ = 0.3, 52 steps (continuous) | ∂V/∂v0 | event time, 2nd order (Hill index 2.67) | ≈660K (≈10 s) MC, ≈164K (≈2.8 s) Sobol | δ for the grid target ≈773K (≈189 s) MC |
+| timer, ξ = 0.3, 208 steps (continuous) | ∂V/∂v0 | δ — fallback, Hill index 2.26 < 2.3 | ≈993K (≈61 min) MC, ≈30K (≈121 s) Sobol, grid target | event time would have taken ≈855K (≈58 s) MC: the fallback is conservative here |
+| timer, ξ = 0.5 (continuous) | ∂V/∂v0 | δ — fallback, Hill index 1.58 / 1.26 | grid target: ≈5.9M MC / ≈209K Sobol (52 steps) | event-time variance not finite by the index; its extrapolated rows are optimistic |
 
 Known limits:
 - **Sobol gains little where the corrected estimator still jumps along the path:**
   - B2: the autocall jump, "100 now" against the whole future;
   - B6: cascades of the collateral.
-- **The event-time term has heavy tails** (index $`1+\nu`$) for a CIR-type rate with $`\nu=2\kappa\theta/\xi^2<1`$. The driver then falls back to δ for that event.
+- **The event-time term has heavy tails** (index $`1+\nu`$) for a CIR-type rate with $`\nu=2\kappa\theta/\xi^2<1`$. The driver measures the Hill index on 4096 pilot paths and below 2.3 falls back to δ for that event (the grid-model Greek), and says so. The threshold was fixed before the runs; at ξ = 0.3 with 208 steps (index 2.26) it turned out conservative.
+- **The calibration of the smoothing is noisy where the bias is small.** On B6 it estimated ~114 s to 1% for the best ε against ~2.6 s for the bump, while smoothing with the oracle ε needs 0.7 s at 1%; the choice of the bump is still the safe one at 0.5%, where smoothing is not reached.
 
 ## Reproduce
 
 ```
 OPENBLAS_NUM_THREADS=1 OUT_DIR=<folder> python benchmarks/bench_hybrid_check.py   # families, choice, bitwise check
-python benchmarks/make_accuracy_tables.py <folder>                                  # tables with the hybrid row first
 ```
+Outputs: `results/hybrid/`. The full commands of every table (B1–B6, timer): [accuracy_tables.md](accuracy_tables.md).

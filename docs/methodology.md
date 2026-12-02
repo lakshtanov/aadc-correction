@@ -14,7 +14,7 @@ Every RMSE is measured against a reference Greek. Its error must be well below t
 
 The correction is unbiased for the grid model, so its large-N Sobol estimate is a valid reference. It is checked against bumps with two steps:
 - B1–B5: [paper draft](../README.md), Section "Benchmarks";
-- B6: README.
+- B6: [correction_details.md](correction_details.md#path-dependent-discontinuities-cva-with-a-csa) (`results/examples/example_cva_csa.log`).
 
 On B6 the correction (all crossings) is too expensive for a precise reference: at 2K paths its error is still ~1%. A first table built against it was wrong for smoothing (it hid a ~1% bias at ε = 0.1). The bump reference replaced it.
 
@@ -46,4 +46,4 @@ The bias of the first-order event-time term (B4, ∂V/∂λ0: −1.37% ± 0.04%)
 - **ε of the smoothing.** On 2^16 common paths: S(ε) for the ε grid, then a weighted least-squares fit S(ε) = G + c ε on the three smallest ε (weights 1/s.e.², so a very sharp logistic hardly counts), bias c ε. The hybrid takes the ε with the fewest paths to the target, N(ε) = v(ε)/(target² − bias²).
 - **Bump steps.** Per Greek, h = r |θ| for r ∈ {0.003, 0.01, 0.03, 0.1}; bias (g(2h) − g(h))/3 on common paths; the step with the fewest paths to the target. For a discontinuous payoff the variance of a CRN bump grows like 1/h, so a fixed small step wastes paths.
 - **Smoothing or bump.** The one with the smaller expected time to the target; the bump only for at most 4 Greeks (2 forward passes per Greek per path).
-- **Event-time tails.** On 4096 pilot paths the Hill index of 1/rate at the event. Below 2.3 the variance is infinite or nearly so, and the hybrid uses δ instead, i.e. the derivative of the grid model, and says so. Timer option at ξ = 0.5: index 1.6 (52 steps) and 1.3 (208 steps).
+- **Event-time tails.** On 4096 pilot paths the Hill index of the event-time term. Below 2.3 the variance is infinite or nearly so, and the hybrid uses δ instead, i.e. the derivative of the grid model, and says so. Timer option: index 2.67 (ξ = 0.3, 52 steps: event time), 2.26 (ξ = 0.3, 208 steps: δ), 1.58 and 1.26 (ξ = 0.5, 52 and 208 steps: δ). The threshold 2.3 was fixed before the runs; at ξ = 0.3 with 208 steps it is conservative — the event-time term reached its target there without trouble ([timer tables](accuracy_tables.md#the-timer-option-two-targets)). At ξ = 0.5 the "≈" extrapolations of the event-time rows assume a finite variance, which an index below 2 does not support: read them as optimistic.

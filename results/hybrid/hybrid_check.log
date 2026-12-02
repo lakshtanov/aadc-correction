@@ -1,0 +1,6 @@
+b1       families {'coin': 0, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 0, 'dated': 50} -> delta; bitwise equal to 'correction': True
+b2       families {'coin': 0, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 7, 'dated': 24} -> delta; bitwise equal to 'correction': True
+b3       families {'coin': 0, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 0, 'dated': 50} -> delta; bitwise equal to 'correction': True
+credit   families {'coin': 104, 'chain_long': [], 'chain_short': 1, 'multi_root': 0, 'cascade': 0, 'dated': 14} -> coin + delta; bitwise equal to 'correction, coin': True
+lgm      families {'coin': 252, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 0, 'dated': 504} -> coin + delta; bitwise equal to 'correction, coin': True
+cva_csa  families {'coin': 0, 'chain_long': [], 'chain_short': 63, 'multi_root': 207, 'cascade': 216, 'dated': 10} -> calibrated smoothing, eps=0.03 (|S(eps) - S(0.03)| + 2 s.e. <= 0.5% on 65536 paths) (own run, no bitwise check)
