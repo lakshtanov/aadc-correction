@@ -1,0 +1,52 @@
+Quasi-Monte Carlo slides — Heston digital (full), 10 threads
+
+  reference euler_floor  dV/dS0 +0.01347±1.0e-05  dV/dxi +0.15821±3.9e-04  dV/dkappa -0.01830±4.9e-05   (h vs 2h: -0.3σ +0.7σ +0.8σ)
+  euler_floor  rotation Q (counted in every RQMC estimate): option B 2.3 ms (512 pilot paths), option A 1.0 ms
+  reference smooth_floor dV/dS0 +0.01345±1.0e-05  dV/dxi +0.15701±3.7e-04  dV/dkappa -0.01802±4.8e-05   (h vs 2h: -1.3σ +0.2σ -0.1σ)
+  smooth_floor rotation Q (counted in every RQMC estimate): option B 3.4 ms (512 pilot paths), option A 0.5 ms
+  reference alfonsi      dV/dS0 +0.01381±1.0e-05  dV/dxi +0.19222±3.4e-04  dV/dkappa -0.01738±4.1e-05   (h vs 2h: +0.5σ -0.2σ +0.6σ)
+  alfonsi      rotation Q (counted in every RQMC estimate): option B 4.0 ms (512 pilot paths), option A 0.4 ms
+raw results -> fix_qmc_heston.json
+
+==============================================================================
+SLIDE: QMC Result — the Scheme Decides  (RQMC error reduction over MC at N=2^16, (alpha))
+==============================================================================
+scheme                    dV/dS0            dV/dxi         dV/dkappa  max |bias|
+euler_floor          2.5x (0.51)       1.2x (0.55)       1.1x (0.53)       1.4σ
+smooth_floor         4.2x (0.63)       2.2x (0.64)       3.4x (0.60)       1.3σ
+alfonsi             25.7x (0.80)      18.1x (0.78)      16.0x (0.79)       0.6σ
+
+Option A (Brownian bridge) vs option B (automatic), error reduction over MC at N=2^16:
+euler_floor       A 2.6x  B 2.5x    A 0.9x  B 1.2x    A 1.2x  B 1.1x
+smooth_floor      A 3.2x  B 4.2x    A 1.3x  B 2.2x    A 2.0x  B 3.4x
+alfonsi         A 14.6x  B 25.7x  A 14.6x  B 18.1x  A 15.1x  B 16.0x
+
+==============================================================================
+SLIDE: QMC Result — Equal Time vs Smoothing / Numbers  (alfonsi; RMSE incl. bias)
+==============================================================================
+reference: dV/dS0 +0.0138±1.0e-05, dV/dxi +0.1922±3.4e-04, dV/dkappa -0.0174±4.1e-05
+Greek        time  corr+Sobol   corr+MC  smooth+Sobol  smooth+MC   gain
+dV/dS0      0.05s     4.4e-06   2.2e-05       1.4e-04    2.2e-04    31x
+dV/dS0      0.50s     4.4e-06   8.7e-06       4.1e-05    5.5e-05     9x
+dV/dxi      0.05s     3.5e-04   3.5e-03       6.4e-03    5.1e-03    18x
+dV/dxi      0.50s     1.3e-04   1.3e-03       1.7e-03    1.9e-03    13x
+dV/dkappa   0.05s     2.6e-05   2.5e-04       4.2e-04    5.0e-04    16x
+dV/dkappa   0.50s     8.7e-06   8.8e-05       1.2e-04    1.7e-04    14x
+
+==============================================================================
+SLIDE: QMC — Paths for the Same Accuracy  (alfonsi; RMSE incl. bias <= target · |Greek|)
+==============================================================================
+target 1.0%:
+  smoothing + MC       dV/dS0: N=2^17 0.108s ε=1.0 | dV/dxi: N=2^19 0.335s ε=1.0 | dV/dkappa: N=2^19 0.335s ε=1.0
+  smoothing + Sobol    dV/dS0: N=2^16 0.055s ε=2.0 | dV/dxi: N=2^19 0.333s ε=1.0 | dV/dkappa: N=2^18 0.194s ε=1.0
+  correction + MC      dV/dS0: N<=2^8 0.011s | dV/dxi: N=2^15 0.101s | dV/dkappa: N=2^14 0.051s
+  correction + Sobol   dV/dS0: N<=2^8 0.015s | dV/dxi: N=2^9 0.015s | dV/dkappa: N=2^9 0.015s
+  correction + Sobol A dV/dS0: N<=2^8 0.011s | dV/dxi: N=2^11 0.014s | dV/dkappa: N=2^10 0.012s
+target 0.5%:
+  smoothing + MC       dV/dS0: N=2^19 0.335s ε=1.0 | dV/dxi: N=2^22 2.399s ε=0.5 | dV/dkappa: N=2^22 2.399s ε=0.5
+  smoothing + Sobol    dV/dS0: N=2^17 0.111s ε=1.0 | dV/dxi: N=2^22 2.335s ε=0.5 | dV/dkappa: N=2^21 1.213s ε=0.5
+  correction + MC      dV/dS0: N=2^10 0.012s | dV/dxi: not reached (N<=2^16) | dV/dkappa: not reached (N<=2^16)
+  correction + Sobol   dV/dS0: N<=2^8 0.015s | dV/dxi: N=2^11 0.017s | dV/dkappa: N=2^11 0.017s
+  correction + Sobol A dV/dS0: N<=2^8 0.011s | dV/dxi: N=2^12 0.018s | dV/dkappa: N=2^12 0.018s
+
+Done. Compare with the slides (driver estimates match the original seeds; times are machine-dependent).

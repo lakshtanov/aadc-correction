@@ -1,0 +1,13 @@
+timer: 16 x 16384 paths, MC and Sobol (option B, 512 pilot paths), XI=0.3, N=208
+  dV/dS0            correction                     | MC +0.60728±0.0014 sd 0.0057 52.21s, minus corr. +0±0 | Sobol +0.60715±0.00036 sd 0.00145 52.55s, minus corr. +0±0
+  dV/dS0            event-time, 1st (drift)        | MC +0.60728±0.0014 sd 0.0057 0.53s, minus corr. +2.78e-17±1.9e-17 | Sobol +0.60715±0.00036 sd 0.00145 0.56s, minus corr. -1.39e-17±2e-17
+  dV/dS0            event-time, 2nd (Stein)        | MC +0.60728±0.0014 sd 0.0057 0.50s, minus corr. +2.78e-17±1.9e-17 | Sobol +0.60715±0.00036 sd 0.00145 0.52s, minus corr. -1.39e-17±2e-17
+  dV/dS0            event-time, 2nd (quadrature)   | MC +0.60728±0.0014 sd 0.0057 1.30s, minus corr. +2.78e-17±1.9e-17 | Sobol +0.60715±0.00036 sd 0.00145 1.20s, minus corr. -1.39e-17±2e-17
+  dV/dv0            correction                     | MC -15.011±0.17 sd 0.696 52.21s, minus corr. +0±0 | Sobol -15.328±0.052 sd 0.207 52.55s, minus corr. +0±0
+  dV/dv0            event-time, 1st (drift)        | MC +32.867±0.17 sd 0.684 0.53s, minus corr. +47.9±0.24 | Sobol +32.705±0.057 sd 0.227 0.56s, minus corr. +48±0.049
+  dV/dv0            event-time, 2nd (Stein)        | MC -13.107±2.3 sd 9.17 0.50s, minus corr. +1.9±2.3 | Sobol -16.902±1.6 sd 6.29 0.52s, minus corr. -1.57±1.6
+  dV/dv0            event-time, 2nd (quadrature)   | MC -14.915±0.38 sd 1.52 1.30s, minus corr. +0.0962±0.39 | Sobol -15.522±0.22 sd 0.886 1.20s, minus corr. -0.194±0.2
+  dV/dtheta         correction                     | MC -29.559±0.36 sd 1.43 52.21s, minus corr. +0±0 | Sobol -30.676±0.13 sd 0.502 52.55s, minus corr. +0±0
+  dV/dtheta         event-time, 1st (drift)        | MC +47.814±0.45 sd 1.82 0.53s, minus corr. +77.4±0.49 | Sobol +47.26±0.12 sd 0.493 0.56s, minus corr. +77.9±0.082
+  dV/dtheta         event-time, 2nd (Stein)        | MC -25.817±3.8 sd 15.1 0.50s, minus corr. +3.74±3.6 | Sobol -32.043±2.3 sd 9.28 0.52s, minus corr. -1.37±2.3
+  dV/dtheta         event-time, 2nd (quadrature)   | MC -29.655±0.58 sd 2.33 1.30s, minus corr. -0.0967±0.54 | Sobol -30.975±0.35 sd 1.41 1.20s, minus corr. -0.299±0.3

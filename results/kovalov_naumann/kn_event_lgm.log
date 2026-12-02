@@ -1,0 +1,17 @@
+lgm: 8 x 1024 paths, MC and Sobol (option B, 512 pilot paths)
+  dV/dR0            correction                     | MC -101.46±0.11 sd 0.324 33.59s, minus corr. +0±0 | Sobol -101.7±0.046 sd 0.129 33.61s, minus corr. +0±0
+  dV/dR0            event-time, 1st (drift)        | MC -101.46±0.11 sd 0.324 31.04s, minus corr. +3.55e-15±3.6e-15 | Sobol -101.7±0.046 sd 0.129 30.96s, minus corr. +3.55e-15±2.3e-15
+  dV/dR0            event-time, 2nd (Stein)        | MC -101.46±0.11 sd 0.324 31.11s, minus corr. +3.55e-15±3.6e-15 | Sobol -101.7±0.046 sd 0.129 31.27s, minus corr. +3.55e-15±2.3e-15
+  dV/dR0            event-time, 2nd (quadrature)   | MC -101.46±0.11 sd 0.324 31.18s, minus corr. +3.55e-15±3.6e-15 | Sobol -101.7±0.046 sd 0.129 31.06s, minus corr. +3.55e-15±2.3e-15
+  dV/dsigma_r       correction                     | MC -160.25±0.59 sd 1.67 33.59s, minus corr. +0±0 | Sobol -160.6±0.03 sd 0.0861 33.61s, minus corr. +0±0
+  dV/dsigma_r       event-time, 1st (drift)        | MC -160.25±0.59 sd 1.67 31.04s, minus corr. +0±0 | Sobol -160.6±0.03 sd 0.0861 30.96s, minus corr. +0±0
+  dV/dsigma_r       event-time, 2nd (Stein)        | MC -160.25±0.59 sd 1.67 31.11s, minus corr. +0±0 | Sobol -160.6±0.03 sd 0.0861 31.27s, minus corr. +0±0
+  dV/dsigma_r       event-time, 2nd (quadrature)   | MC -160.25±0.59 sd 1.67 31.18s, minus corr. +0±0 | Sobol -160.6±0.03 sd 0.0861 31.06s, minus corr. +0±0
+  dV/dlambda0       correction                     | MC -37.423±0.039 sd 0.111 33.59s, minus corr. +0±0 | Sobol -37.449±0.0041 sd 0.0116 33.61s, minus corr. +0±0
+  dV/dlambda0       event-time, 1st (drift)        | MC -37.385±0.05 sd 0.142 31.04s, minus corr. +0.0383±0.022 | Sobol -37.478±0.025 sd 0.0703 30.96s, minus corr. -0.0291±0.024
+  dV/dlambda0       event-time, 2nd (Stein)        | MC -37.385±0.05 sd 0.142 31.11s, minus corr. +0.0383±0.022 | Sobol -37.478±0.025 sd 0.0703 31.27s, minus corr. -0.0291±0.024
+  dV/dlambda0       event-time, 2nd (quadrature)   | MC -37.385±0.05 sd 0.142 31.18s, minus corr. +0.0383±0.022 | Sobol -37.478±0.025 sd 0.0703 31.06s, minus corr. -0.0291±0.024
+  dV/dsigma_lambda  correction                     | MC +0.043662±0.017 sd 0.0467 33.59s, minus corr. +0±0 | Sobol +0.030427±0.011 sd 0.0303 33.61s, minus corr. +0±0
+  dV/dsigma_lambda  event-time, 1st (drift)        | MC +0.043284±0.015 sd 0.0435 31.04s, minus corr. -0.000378±0.0026 | Sobol +0.028281±0.0093 sd 0.0264 30.96s, minus corr. -0.00215±0.002
+  dV/dsigma_lambda  event-time, 2nd (Stein)        | MC +0.043284±0.015 sd 0.0435 31.11s, minus corr. -0.000378±0.0026 | Sobol +0.028281±0.0093 sd 0.0264 31.27s, minus corr. -0.00215±0.002
+  dV/dsigma_lambda  event-time, 2nd (quadrature)   | MC +0.043284±0.015 sd 0.0435 31.18s, minus corr. -0.000378±0.0026 | Sobol +0.028281±0.0093 sd 0.0264 31.06s, minus corr. -0.00215±0.002
