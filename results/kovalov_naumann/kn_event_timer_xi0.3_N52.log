@@ -1,0 +1,13 @@
+timer: 16 x 16384 paths, MC and Sobol (option B, 512 pilot paths), XI=0.3, N=52
+  dV/dS0            correction                     | MC +0.61107±0.001 sd 0.00408 3.92s, minus corr. +0±0 | Sobol +0.60892±0.00039 sd 0.00158 3.91s, minus corr. +0±0
+  dV/dS0            event-time, 1st (drift)        | MC +0.61107±0.001 sd 0.00408 0.11s, minus corr. +0±0 | Sobol +0.60892±0.00039 sd 0.00158 0.11s, minus corr. +0±0
+  dV/dS0            event-time, 2nd (Stein)        | MC +0.61107±0.001 sd 0.00408 0.11s, minus corr. +0±0 | Sobol +0.60892±0.00039 sd 0.00158 0.11s, minus corr. +0±0
+  dV/dS0            event-time, 2nd (quadrature)   | MC +0.61107±0.001 sd 0.00408 0.24s, minus corr. +0±0 | Sobol +0.60892±0.00039 sd 0.00158 0.25s, minus corr. +0±0
+  dV/dv0            correction                     | MC -15.734±0.29 sd 1.18 3.92s, minus corr. +0±0 | Sobol -16.096±0.059 sd 0.238 3.91s, minus corr. +0±0
+  dV/dv0            event-time, 1st (drift)        | MC +34.351±0.19 sd 0.743 0.11s, minus corr. +50.1±0.23 | Sobol +33.988±0.061 sd 0.243 0.11s, minus corr. +50.1±0.049
+  dV/dv0            event-time, 2nd (Stein)        | MC -17.607±0.82 sd 3.27 0.11s, minus corr. -1.87±0.77 | Sobol -16.051±0.83 sd 3.33 0.11s, minus corr. +0.0453±0.84
+  dV/dv0            event-time, 2nd (quadrature)   | MC -16.146±0.24 sd 0.97 0.24s, minus corr. -0.412±0.29 | Sobol -16.507±0.18 sd 0.703 0.25s, minus corr. -0.411±0.18
+  dV/dtheta         correction                     | MC -27.838±0.38 sd 1.5 3.92s, minus corr. +0±0 | Sobol -28.301±0.14 sd 0.563 3.91s, minus corr. +0±0
+  dV/dtheta         event-time, 1st (drift)        | MC +46.997±0.45 sd 1.78 0.11s, minus corr. +74.8±0.32 | Sobol +46.739±0.092 sd 0.368 0.11s, minus corr. +75±0.098
+  dV/dtheta         event-time, 2nd (Stein)        | MC -31.332±1.4 sd 5.52 0.11s, minus corr. -3.49±1.4 | Sobol -28.903±1.9 sd 7.43 0.11s, minus corr. -0.602±1.9
+  dV/dtheta         event-time, 2nd (quadrature)   | MC -28.609±0.52 sd 2.08 0.24s, minus corr. -0.77±0.48 | Sobol -29.079±0.27 sd 1.1 0.25s, minus corr. -0.777±0.27
