@@ -1,0 +1,15 @@
+{
+ "product": "lgm",
+ "target": "discrete",
+ "families": {
+  "coin": 252,
+  "chain_long": [],
+  "chain_short": 0,
+  "multi_root": 0,
+  "cascade": 0,
+  "dated": 504
+ },
+ "choice": "coin + delta",
+ "row": "correction, coin",
+ "bitwise": true
+}

@@ -55,3 +55,32 @@ PRODUCT=timer XI=<0.3|0.5> NSTEP=<52|208> R=16 NPATH=16384 OUT=kn_event_timer_xi
 | `example_barrier_hw_ql_R32.log` | `examples/example_barrier_hw_ql.py` (QuantLib processes and call payoff; `R=32`) | Sobol reduces the error 5.1×; Greeks within 2 s.e. of MC and of the CRN bump; frozen-branch check |
 | `example_barrier_hw_ql_R32_v1.log` | the same, version before the QuantLib payoff (#30) | bitwise the same Greeks |
 | `example_cva_csa.log` | `examples/example_cva_csa.py` (`R=4`; PR #35) | all roots: every Greek within 0.9 s.e. of the bump; one root per pair 4–14 s.e. off (signed dg/du, material Greeks) |
+
+## 6. The hybrid: families, choice, bitwise check (`hybrid/`)
+`hybrid_<p>.json`, p = b1, b2, b3, credit, lgm, cva_csa — the families of discontinuities found on the tape, the method
+`AutoHybridDriver` chose, and whether its run is bitwise equal to the chosen driver's on the same paths (B1–B5: yes;
+B6: it chose a CRN bump, its rows are its own run). Logs: `hybrid_check.log`, `hybrid_check_cva.log`.
+Command: `OPENBLAS_NUM_THREADS=1 OUT_DIR=hybrid python benchmarks/bench_hybrid_check.py` (`CASES=cva_csa` for B6).
+Used in: [docs/accuracy_tables.md](../docs/accuracy_tables.md) (the hybrid rows of B1–B5), README summary table.
+
+## 7. Benchmark 6: CVA with a CSA (`cva_csa/`)
+| file | what | produced by |
+|---|---|---|
+| `bump_ref_cva_csa.json/.log` | the reference: CRN central bump, 2^23 paths, steps h and 2h, Richardson | `python benchmarks/bench_cva_csa_bump_ref.py` |
+| `paths_cva_csa.json/.log` | the δ-correction with every crossing, MC and Sobol option B, 8 repetitions | `PRODUCT=cva_csa R=8 M_LO=8 M_HI=11 N_PILOT=512 BUMP_M=131072 python benchmarks/bench_paths_for_accuracy.py` |
+| `paths_cva_csa_hybrid.json/.log` | the hybrid (it chose the CRN bump, steps per Greek), MC and Sobol, with its setup time | `PRODUCT=cva_csa MODES=hybrid REF_GREEK=0.13087833,-0.051197543,0.12894759 R=8 M_LO=10 M_HI=17 N_PILOT=512 BUMP_M=131072 python benchmarks/bench_paths_for_accuracy.py` |
+| `smooth_cva_csa.json/.log` | smoothing, ε ∈ {0.1, 0.3, 1, 3} × MTA, MC and Sobol | `PRODUCT=cva_csa REF_JSON=paths_cva_csa.json EPS=0.1,0.3,1,3 M_LO=10 M_HI=18 R=8 python benchmarks/bench_smoothing_paths.py` |
+
+The table: `benchmarks/merge_cva_csa_inputs.py` (the reference replaces the correction's own estimate), then
+`benchmarks/make_accuracy_tables.py` (commands in [docs/accuracy_tables.md](../docs/accuracy_tables.md)).
+The correction check against the bump with all four Greeks: `examples/example_cva_csa.log` (section 5).
+
+## 8. Timer option (`timer/`)
+`timer_paths_xi<0.3|0.5>_N<52|208>.json/.log` — δ (grid target), the event-time term of Kovalov–Naumann 2nd order
+(continuous target), the hybrid with either target; MC and Sobol option B, 16 repetitions.
+Command: `XI=<ξ> NSTEP=<N> R=16 M_LO=10 M_HI=<15 for 52 steps, 14 for 208> python benchmarks/bench_timer_paths.py`.
+`hybrid_choice.json` — the choice of the hybrid with the continuous target and the Hill index of the event-time term.
+The ξ = 0.5 runs were made before the tail check was added to the hybrid; their rows "auto, target continuous" are
+stale and unused. With the current code the hybrid falls back to δ there: `hybrid_fallback_check_xi0.5_N<52|208>.json`
+(`KINDS="auto, target continuous" M_HI=11`) are bitwise equal to the "delta (grid)" rows of the same files.
+Tables: `python benchmarks/make_timer_tables.py results/timer/hybrid_choice.json results/timer/timer_paths_xi*_N*.json`.

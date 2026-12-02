@@ -1,0 +1,15 @@
+{
+ "product": "credit",
+ "target": "discrete",
+ "families": {
+  "coin": 104,
+  "chain_long": [],
+  "chain_short": 1,
+  "multi_root": 0,
+  "cascade": 0,
+  "dated": 14
+ },
+ "choice": "coin + delta",
+ "row": "correction, coin",
+ "bitwise": true
+}
