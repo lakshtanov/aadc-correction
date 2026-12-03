@@ -72,12 +72,13 @@ def cell_rmse(rows, i, tgt, ref, calib_label):
             best = (n_need, t_need)
     if best is not None:
         return f"≈{fmt_big(best[0])} (≈{ftime(best[1])})"
+    nmax = max(r["N"] for r in rows)
+    tmax = min(r["time"] for r in rows if r["N"] == nmax)          # time of one estimate at the largest N measured
     if weak:                                                       # some eps not proven biased: no claim of a floor
-        return f"not reached by {fmt_n(max(r['N'] for r in rows))} (\\|mean−ref\\| ≈ {100 * min(weak) / abs(ref[i]):.2f}%, not significant)"
-    if not floors:
-        return f"not reached by {fmt_n(max(r['N'] for r in rows))} (\\|mean−ref\\| ≈ {100 * min(weak) / abs(ref[i]):.2f}%, not significant)"
+        return (f"not reached by {fmt_n(nmax)} ({ftime(tmax)} at {fmt_n(nmax)}; \\|mean−ref\\| ≈ "
+                f"{100 * min(weak) / abs(ref[i]):.2f}%, not significant)")
     pct = 100 * min(floors) / abs(ref[i])
-    return f"unreachable: bias ≥ {pct:.2f}%" if pct < 2 else f"unreachable: bias ≥ {pct:.0f}%"
+    return (f"unreachable: bias ≥ {pct:.2f}%" if pct < 2 else f"unreachable: bias ≥ {pct:.0f}%") + f" ({ftime(tmax)} at {fmt_n(nmax)})"
 
 
 def with_rmse(r, R, G):
