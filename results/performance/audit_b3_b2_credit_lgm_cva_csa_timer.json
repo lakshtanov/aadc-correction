@@ -1,0 +1,437 @@
+{
+ "b3": {
+  "forward only (10 workers)": {
+   "N": 16384,
+   "wall": 0.007309615612030029,
+   "cpu": 0.05000000000000002,
+   "cores": 6.840304970033027,
+   "wall_us_path": 0.4461435310076922,
+   "cpu_us_path": 3.051757812500001,
+   "x_aad_cpu": null
+  },
+  "forward + reverse = AAD (10 workers)": {
+   "N": 16384,
+   "wall": 0.010407298803329468,
+   "cpu": 0.07,
+   "cores": 6.726048835804142,
+   "wall_us_path": 0.6352111086016521,
+   "cpu_us_path": 4.2724609375,
+   "x_aad_cpu": null
+  },
+  "delta-correction, indicator_threads=3 (tables)": {
+   "N": 16384,
+   "wall": 2.5075525045394897,
+   "cpu": 16.86,
+   "cores": 6.723687727167382,
+   "wall_us_path": 153.0488589196466,
+   "cpu_us_path": 1029.052734375,
+   "x_aad_cpu": 240.85714285714283
+  },
+  "delta-correction, indicator_threads=1": {
+   "N": 16384,
+   "wall": 4.116571143269539,
+   "cpu": 15.970000000000002,
+   "cores": 3.879442245547107,
+   "wall_us_path": 251.25556294369744,
+   "cpu_us_path": 974.7314453125001,
+   "x_aad_cpu": 228.14285714285717
+  },
+  "smoothing eps=0.1 (AAD on the smooth tape)": {
+   "N": 16384,
+   "wall": 0.010547205805778503,
+   "cpu": 0.0799999999999983,
+   "cores": 7.584947281124319,
+   "wall_us_path": 0.6437503543565981,
+   "cpu_us_path": 4.882812499999896,
+   "x_aad_cpu": 1.1428571428571184
+  },
+  "GVA-local s=0.1 (Naumann)": {
+   "N": 16384,
+   "wall": 3.261656627058983,
+   "cpu": 12.13999999999999,
+   "cores": 3.722034962014551,
+   "wall_us_path": 199.075721866393,
+   "cpu_us_path": 740.9667968749994,
+   "x_aad_cpu": 173.42857142857127
+  },
+  "GVA-integral axis (Naumann)": {
+   "N": 16384,
+   "wall": 3.6946323961019516,
+   "cpu": 30.690000000000015,
+   "cores": 8.306645075807737,
+   "wall_us_path": 225.5024655823945,
+   "cpu_us_path": 1873.168945312501,
+   "x_aad_cpu": 438.4285714285716
+  }
+ },
+ "b2": {
+  "forward only (10 workers)": {
+   "N": 8192,
+   "wall": 0.003515973687171936,
+   "cpu": 0.009999999999990905,
+   "cores": 2.8441623543645966,
+   "wall_us_path": 0.4291960067348555,
+   "cpu_us_path": 1.2207031249988898,
+   "x_aad_cpu": null
+  },
+  "forward + reverse = AAD (10 workers)": {
+   "N": 8192,
+   "wall": 0.003788486123085022,
+   "cpu": 0.01999999999998181,
+   "cores": 5.279153559019903,
+   "wall_us_path": 0.4624616849469021,
+   "cpu_us_path": 2.4414062499977796,
+   "x_aad_cpu": null
+  },
+  "delta-correction, indicator_threads=3 (tables)": {
+   "N": 8192,
+   "wall": 0.9554432034492493,
+   "cpu": 6.589999999999991,
+   "cores": 6.897322599825302,
+   "wall_us_path": 116.63125042105094,
+   "cpu_us_path": 804.4433593749989,
+   "x_aad_cpu": 329.5000000002992
+  },
+  "delta-correction, indicator_threads=1": {
+   "N": 8192,
+   "wall": 2.3970438688993454,
+   "cpu": 5.429999999999991,
+   "cores": 2.265290206179369,
+   "wall_us_path": 292.6078941527521,
+   "cpu_us_path": 662.8417968749989,
+   "x_aad_cpu": 271.5000000002465
+  },
+  "smoothing eps=0.3 (AAD on the smooth tape)": {
+   "N": 8192,
+   "wall": 0.006187185645103455,
+   "cpu": 0.03999999999999204,
+   "cores": 6.464974916608181,
+   "wall_us_path": 0.7552716851932928,
+   "cpu_us_path": 4.882812499999028,
+   "x_aad_cpu": 2.000000000001421
+  },
+  "GVA-local s=0.1 (Naumann)": {
+   "N": 8192,
+   "wall": 1.4292483627796173,
+   "cpu": 3.2000000000000117,
+   "cores": 2.238939069887488,
+   "wall_us_path": 174.46879428462125,
+   "cpu_us_path": 390.6250000000014,
+   "x_aad_cpu": 160.00000000014612
+  },
+  "GVA-integral axis (Naumann)": {
+   "N": 8192,
+   "wall": 1.516245648264885,
+   "cpu": 8.859999999999989,
+   "cores": 5.843380332295711,
+   "wall_us_path": 185.0885801104596,
+   "cpu_us_path": 1081.5429687499986,
+   "x_aad_cpu": 443.00000000040234
+  }
+ },
+ "credit": {
+  "forward only (10 workers)": {
+   "N": 8192,
+   "wall": 0.009156227111816406,
+   "cpu": 0.06000000000001293,
+   "cores": 6.552917404438451,
+   "wall_us_path": 1.1177035048604012,
+   "cpu_us_path": 7.324218750001578,
+   "x_aad_cpu": null
+  },
+  "forward + reverse = AAD (10 workers)": {
+   "N": 8192,
+   "wall": 0.016033515334129333,
+   "cpu": 0.11000000000001364,
+   "cores": 6.860628982957028,
+   "wall_us_path": 1.9572162273107097,
+   "cpu_us_path": 13.427734375001666,
+   "x_aad_cpu": null
+  },
+  "delta-correction, indicator_threads=3 (tables)": {
+   "N": 8192,
+   "wall": 3.731944903731346,
+   "cpu": 20.86,
+   "cores": 5.589578768738881,
+   "wall_us_path": 455.55968063126784,
+   "cpu_us_path": 2546.38671875,
+   "x_aad_cpu": 189.63636363634012
+  },
+  "delta-correction, indicator_threads=1": {
+   "N": 8192,
+   "wall": 6.132114216685295,
+   "cpu": 18.879999999999995,
+   "cores": 3.0788728541011343,
+   "wall_us_path": 748.5490987164667,
+   "cpu_us_path": 2304.6874999999995,
+   "x_aad_cpu": 171.6363636363423
+  },
+  "smoothing eps=0.2 (AAD on the smooth tape)": {
+   "N": 8192,
+   "wall": 0.022288858890533447,
+   "cpu": 0.1500000000000341,
+   "cores": 6.7298196258823415,
+   "wall_us_path": 2.720807970035821,
+   "cpu_us_path": 18.310546875004164,
+   "x_aad_cpu": 1.3636363636365045
+  },
+  "GVA-local s=0.1 (Naumann)": {
+   "N": 8192,
+   "wall": 28.099627390503883,
+   "cpu": 88.55,
+   "cores": 3.1512873380635997,
+   "wall_us_path": 3430.1302966923686,
+   "cpu_us_path": 10809.326171875,
+   "x_aad_cpu": 804.9999999999002
+  },
+  "GVA-integral axis (Naumann)": {
+   "N": 8192,
+   "wall": 16.152668461203575,
+   "cpu": 147.29999999999998,
+   "cores": 9.119236264509096,
+   "wall_us_path": 1971.7612867680145,
+   "cpu_us_path": 17980.957031249996,
+   "x_aad_cpu": 1339.0909090907428
+  },
+  "event-time 1st order (drift) (Kovalov-Naumann)": {
+   "N": 8192,
+   "wall": 3.325689047574997,
+   "cpu": 35.059999999999974,
+   "cores": 10.542176222267317,
+   "wall_us_path": 405.96790131530724,
+   "cpu_us_path": 4279.785156249996,
+   "x_aad_cpu": 318.72727272723296
+  },
+  "event-time 2nd order (Stein) (Kovalov-Naumann)": {
+   "N": 8192,
+   "wall": 3.4540243595838547,
+   "cpu": 34.849999999999945,
+   "cores": 10.089679855123753,
+   "wall_us_path": 421.6338329570135,
+   "cpu_us_path": 4254.150390624994,
+   "x_aad_cpu": 316.818181818142
+  },
+  "event-time 2nd order (quadrature) (Kovalov-Naumann)": {
+   "N": 8192,
+   "wall": 3.309403121471405,
+   "cpu": 34.349999999999966,
+   "cores": 10.379515199323162,
+   "wall_us_path": 403.9798732264899,
+   "cpu_us_path": 4193.115234374995,
+   "x_aad_cpu": 312.27272727268826
+  },
+  "event-time 2nd order (quadrature), indicator_threads=1": {
+   "N": 8192,
+   "wall": 6.509818002581596,
+   "cpu": 29.50000000000005,
+   "cores": 4.531616703923404,
+   "wall_us_path": 794.6555178932613,
+   "cpu_us_path": 3601.074218750006,
+   "x_aad_cpu": 268.1818181817854
+  }
+ },
+ "lgm": {
+  "forward only (10 workers)": {
+   "N": 512,
+   "wall": 0.004425272345542908,
+   "cpu": 0.020000000000095497,
+   "cores": 4.519495849840588,
+   "wall_us_path": 8.643110049888492,
+   "cpu_us_path": 39.06250000018652,
+   "x_aad_cpu": null
+  },
+  "forward + reverse = AAD (10 workers)": {
+   "N": 512,
+   "wall": 0.008458375930786133,
+   "cpu": 0.03999999999996362,
+   "cores": 4.729040223238927,
+   "wall_us_path": 16.520265489816666,
+   "cpu_us_path": 78.12499999992895,
+   "x_aad_cpu": null
+  },
+  "delta-correction, indicator_threads=8 (tables)": {
+   "N": 512,
+   "wall": 30.14770969748497,
+   "cpu": 79.23000000000013,
+   "cores": 2.628060333439186,
+   "wall_us_path": 58882.24550290033,
+   "cpu_us_path": 154746.09375000026,
+   "x_aad_cpu": 1980.750000001805
+  },
+  "delta-correction, indicator_threads=1": {
+   "N": 512,
+   "wall": 59.620935529470444,
+   "cpu": 60.46000000000001,
+   "cores": 1.0140733194318097,
+   "wall_us_path": 116447.13970599696,
+   "cpu_us_path": 118085.93750000001,
+   "x_aad_cpu": 1511.500000001375
+  },
+  "smoothing eps=2.0 (AAD on the smooth tape)": {
+   "N": 512,
+   "wall": 0.03221826255321503,
+   "cpu": 0.03999999999996362,
+   "cores": 1.2415318775770565,
+   "wall_us_path": 62.9262940492481,
+   "cpu_us_path": 78.12499999992895,
+   "x_aad_cpu": 1.0
+  },
+  "GVA-local s=0.1 (Naumann)": {
+   "N": 512,
+   "wall": 126.57981099188328,
+   "cpu": 85.95,
+   "cores": 0.6790182362139204,
+   "wall_us_path": 247226.19334352203,
+   "cpu_us_path": 167871.09375,
+   "x_aad_cpu": 2148.7500000019545
+  },
+  "GVA-integral axis (Naumann)": {
+   "N": 512,
+   "wall": 94.4871249049902,
+   "cpu": 204.76999999999992,
+   "cores": 2.167173572123214,
+   "wall_us_path": 184545.16583005898,
+   "cpu_us_path": 399941.4062499998,
+   "x_aad_cpu": 5119.250000004654
+  },
+  "event-time 1st order (drift) (Kovalov-Naumann)": {
+   "N": 512,
+   "wall": 25.623990207910538,
+   "cpu": 73.11000000000001,
+   "cores": 2.8531856048489193,
+   "wall_us_path": 50046.85587482527,
+   "cpu_us_path": 142792.96875000003,
+   "x_aad_cpu": 1827.7500000016628
+  },
+  "event-time 2nd order (Stein) (Kovalov-Naumann)": {
+   "N": 512,
+   "wall": 25.656702309846878,
+   "cpu": 75.26000000000013,
+   "cores": 2.9333465809873713,
+   "wall_us_path": 50110.746698919684,
+   "cpu_us_path": 146992.18750000026,
+   "x_aad_cpu": 1881.5000000017146
+  },
+  "event-time 2nd order (quadrature) (Kovalov-Naumann)": {
+   "N": 512,
+   "wall": 26.42405666410923,
+   "cpu": 73.9600000000001,
+   "cores": 2.7989646306071196,
+   "wall_us_path": 51609.48567208834,
+   "cpu_us_path": 144453.12500000017,
+   "x_aad_cpu": 1849.000000001684
+  },
+  "event-time 2nd order (quadrature), indicator_threads=1": {
+   "N": 512,
+   "wall": 54.383822187781334,
+   "cpu": 60.19000000000025,
+   "cores": 1.1067629596200654,
+   "wall_us_path": 106218.40271051042,
+   "cpu_us_path": 117558.5937500005,
+   "x_aad_cpu": 1504.750000001375
+  }
+ },
+ "cva_csa": {
+  "forward only (10 workers)": {
+   "N": 256,
+   "wall": 0.016995593905448914,
+   "cpu": 0.009999999999763531,
+   "cores": 0.588387793647944,
+   "wall_us_path": 66.38903869315982,
+   "cpu_us_path": 39.062499999076294,
+   "x_aad_cpu": null
+  },
+  "forward + reverse = AAD (10 workers)": {
+   "N": 256,
+   "wall": 0.03174445033073425,
+   "cpu": 0.01999999999998181,
+   "cores": 0.6300313847494239,
+   "wall_us_path": 124.00175910443068,
+   "cpu_us_path": 78.12499999992895,
+   "x_aad_cpu": null
+  },
+  "delta-correction all roots, indicator_threads=3 (tables)": {
+   "N": 256,
+   "wall": 105.70942041277885,
+   "cpu": 1057.6800000000003,
+   "cores": 10.005541567344938,
+   "wall_us_path": 412927.4234874174,
+   "cpu_us_path": 4131562.500000001,
+   "x_aad_cpu": 52884.000000048116
+  },
+  "delta-correction all roots, indicator_threads=1": {
+   "N": 256,
+   "wall": 197.80906243622303,
+   "cpu": 1049.7600000000007,
+   "cores": 5.306935825240368,
+   "wall_us_path": 772691.6501414962,
+   "cpu_us_path": 4100625.000000003,
+   "x_aad_cpu": 52488.000000047774
+  },
+  "hybrid = CRN bump, 4 Greeks": {
+   "N": 16384,
+   "wall": 0.45761238038539886,
+   "cpu": 3.5,
+   "cores": 7.648394470998179,
+   "wall_us_path": 27.930443138757255,
+   "cpu_us_path": 213.623046875,
+   "x_aad_cpu": 2.734375000002487
+  },
+  "smoothing eps=0.3 (AAD on the smooth tape)": {
+   "N": 16384,
+   "wall": 0.12193049490451813,
+   "cpu": 1.0,
+   "cores": 8.201393759478172,
+   "wall_us_path": 7.442046808137093,
+   "cpu_us_path": 61.03515625,
+   "x_aad_cpu": 0.7812500000007105
+  }
+ },
+ "timer": {
+  "forward only (10 workers)": {
+   "N": 8192,
+   "wall": 0.005477815866470337,
+   "cpu": 0.03999999999996362,
+   "cores": 7.302180462984028,
+   "wall_us_path": 0.6686786946374923,
+   "cpu_us_path": 4.882812499995559,
+   "x_aad_cpu": null
+  },
+  "forward + reverse = AAD (10 workers)": {
+   "N": 8192,
+   "wall": 0.008707940578460693,
+   "cpu": 0.06000000000040018,
+   "cores": 6.890262911165433,
+   "wall_us_path": 1.0629810276441276,
+   "cpu_us_path": 7.32421875004885,
+   "x_aad_cpu": null
+  },
+  "delta-correction (grid), indicator_threads=3 (tables)": {
+   "N": 8192,
+   "wall": 2.6914411038160324,
+   "cpu": 23.200000000000273,
+   "cores": 8.619917399309385,
+   "wall_us_path": 328.545056618168,
+   "cpu_us_path": 2832.031250000033,
+   "x_aad_cpu": 386.6666666640923
+  },
+  "event-time 2nd order, indicator_threads=8": {
+   "N": 8192,
+   "wall": 0.10275858640670776,
+   "cpu": 0.4899999999997817,
+   "cores": 4.768457966718351,
+   "wall_us_path": 12.543772754725069,
+   "cpu_us_path": 59.814453124973355,
+   "x_aad_cpu": 8.16666666660856
+  },
+  "event-time 2nd order, indicator_threads=1": {
+   "N": 8192,
+   "wall": 0.1234494000673294,
+   "cpu": 0.5799999999999272,
+   "cores": 4.698281236551938,
+   "wall_us_path": 15.069506844156422,
+   "cpu_us_path": 70.80078124999112,
+   "x_aad_cpu": 9.666666666600982
+  }
+ }
+}

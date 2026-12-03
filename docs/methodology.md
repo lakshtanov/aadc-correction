@@ -37,7 +37,7 @@ The rows of both kinds are compared with the grid reference, so the gap between 
 The bias of the first-order event-time term (B4, ∂V/∂λ0: −1.37% ± 0.04%) is therefore a bias of the method, not of the target. On the timer option the gap is several per cent ($`\approx c/\sqrt N`$), and its tables use one reference per target.
 
 ## Time
-- Time per estimate on 10 threads, `OPENBLAS_NUM_THREADS=1`, compiled tapes (`aadc_extensions.compile_tape`).
+- Time per estimate, wall clock, at most 10 cores per method (AADC `workers=10`; the drivers' own thread pools share them — measured 3–10 cores in use, never more than 10), `OPENBLAS_NUM_THREADS=1`, compiled tapes (`aadc_extensions.compile_tape`). The machine (40 cores) is shared: repeated runs differ by up to ~30%. Cores used, CPU time and the cost of every method against one AAD pass: [performance.md](performance.md).
 - The generation of the random inputs (MC normals, Sobol points) is excluded for every method.
 - The one-off pilot of Sobol option B (512 paths) is shown separately: "time without / with the pilot".
 - For the hybrid, the setup (family detection, calibration of ε or of the bump steps, tail check) is shown separately.

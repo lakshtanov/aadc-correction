@@ -145,7 +145,7 @@ The one with less time to the target accuracy is used; the calibration cost is r
 | B6 | CVA of a collateralised portfolio of 5 swaps at the money, monthly margin calls (thresholds ±0.10, MTA 0.02), 10 years | Gaussian short rate (Vasicek), flat hazard rate | 120 | 240 margin-call tests: cascades, several crossings per line, flat switch functions | ∂σ, ∂r0, ∂h | CRN bump (δ: hours; smoothing: ~1% off at 256K paths) |
 | timer | call paid when the realised variance $`\int v\,dt`$ reaches $`V^*=0.04`$, T = 2 | Heston, 52 or 208 steps | 104 / 416 | one accumulator chain | ∂S0, ∂v0, ∂θ | target grid: δ; target continuous: event time (if tails allow) |
 
-Paths and time per estimate to an RMSE of 1% of the Greek, hybrid against all methods (10 threads; Sobol: time including the one-off pilot of the rotation). One Greek per benchmark — the hardest for the correction or the most material; every Greek is in the full tables:
+Paths and time per estimate to an RMSE of 1% of the Greek, hybrid against all methods (wall clock, at most 10 cores — [docs/performance.md](docs/performance.md); Sobol: time including the one-off pilot of the rotation). One Greek per benchmark — the hardest for the correction or the most material; every Greek is in the full tables:
 
 | | Greek | **hybrid: MC** | **hybrid: Sobol** | smoothing, best ε (oracle): MC / Sobol | δ-correction alone: MC / Sobol | best Kovalov–Naumann method: MC / Sobol |
 |---|---|---|---|---|---|---|
@@ -154,7 +154,7 @@ Paths and time per estimate to an RMSE of 1% of the Greek, hybrid against all me
 | B3 | ∂V/∂σr | **1M (295 s)** | **64K (6.4 s)** | 2M (1.4 s) / 128K (0.09 s) | = hybrid | GVA-local ≈1.0M (≈69 s) / GVA-integral 64K (10.0 s) |
 | B4 | ∂V/∂λ0 | **4K (1.6 s)** | **2K (4.3 s)** | not reached by 1M / ≈70M (≈123 s) | = hybrid | event time 2nd order (quadrature) 8K (3.4 s) / 4K (3.3 s); 1st order unreachable (bias 1.3%) |
 | B4 | ∂V/∂σλ | **256K (73 s)** | **64K (20.4 s)** | ≈95G / not reached by 1M | = hybrid | event time 1st order ≈4.0M (≈14 min) / ≈55K (≈12 s) |
-| B5 | ∂V/∂λ0 | **1K (33 s)** | **≤256 (72 s)** | ≈339M (≈31 min) / ≈23M (≈123 s) | = hybrid | event time, any order, 1K (31 s) / ≤256 (20 s) |
+| B5 | ∂V/∂λ0 | **1K (19.0 s)** | **≤256 (55 s)** | ≈339M (≈31 min) / ≈23M (≈123 s) | = hybrid | event time, any order, 1K (19–21 s) / ≤256 (7.5 s) |
 | B6 | ∂V/∂σ | **128K (2.4 s)** | **32K (0.78 s)** | 128K (0.69 s) / 128K (0.72 s); 0.5%: not reached by 256K | ≈73K (≈3.9 h) / ≈25K (≈78 min) | not run |
 | timer, ξ = 0.3, 52 steps, continuous target | ∂V/∂v0 | **≈660K (≈10 s)** | **≈164K (≈2.8 s)** | — | grid target: ≈773K (≈189 s) / 32K (8.1 s) | event time 2nd order = hybrid |
 | timer, ξ = 0.3, 208 steps, continuous target | ∂V/∂v0 | → δ (grid): ≈993K (≈61 min) | → δ: ≈30K (≈121 s) | — | = hybrid (grid target) | event time 2nd order ≈855K (≈58 s) / ≈534K (≈45 s) |
@@ -171,7 +171,7 @@ How to read it:
 - Timer: with the continuous target the hybrid uses the event-time term of Kovalov–Naumann (ξ = 0.3, 52 steps: 18×
   less time with MC than δ needs for the grid target). When the tails of that term are too heavy (Hill index < 2.3) it falls back to δ, i.e. to
   the grid-model Greek, and says so; at ξ = 0.3 with 208 steps (index 2.26) the fallback is conservative and costs time.
-- Time: per estimate, 10 threads; Sobol: with the one-off pilot of the rotation; B6: plus the setup above.
+- Time: per estimate, wall clock, at most 10 cores (cores actually used and CPU time per method: [docs/performance.md](docs/performance.md)); Sobol: with the one-off pilot of the rotation; B6: plus the setup above.
 
 All tables (1% and 0.5%, all Greeks, every method incl. the Kovalov–Naumann variants and GVA): [docs/accuracy_tables.md](docs/accuracy_tables.md). How the references, the cells and the times are defined, and the checks behind them: [docs/methodology.md](docs/methodology.md). Raw outputs and the exact commands: [results/README.md](results/README.md).
 

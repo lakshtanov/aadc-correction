@@ -1,0 +1,61 @@
+lgm N=  512 independent indicator_threads=8 aadc_threads=10: wall   38.50s cpu   129.2s cores  3.4
+lgm N=  512 independent indicator_threads=8 aadc_threads=1: wall   34.35s cpu    93.9s cores  2.7
+lgm N=  512 independent indicator_threads=1 aadc_threads=10: wall   23.85s cpu    73.6s cores  3.1
+lgm N=  512 batched indicator_threads=8 aadc_threads=10: wall   17.30s cpu    62.6s cores  3.6
+  bitwise equal: True
+lgm N= 1024 independent indicator_threads=8 aadc_threads=10: wall   36.55s cpu   174.0s cores  4.8
+lgm N= 1024 independent indicator_threads=8 aadc_threads=1: wall   30.71s cpu   120.4s cores  3.9
+lgm N= 1024 independent indicator_threads=1 aadc_threads=10: wall   37.42s cpu   129.2s cores  3.5
+lgm N= 1024 batched indicator_threads=8 aadc_threads=10: wall   26.93s cpu   108.9s cores  4.0
+  bitwise equal: True
+lgm N= 2048 independent indicator_threads=8 aadc_threads=10: wall   32.40s cpu   231.1s cores  7.1
+lgm N= 2048 independent indicator_threads=8 aadc_threads=1: wall   25.83s cpu   152.2s cores  5.9
+lgm N= 2048 independent indicator_threads=1 aadc_threads=10: wall   53.17s cpu   193.0s cores  3.6
+lgm N= 2048 batched indicator_threads=8 aadc_threads=10: wall   48.40s cpu   209.7s cores  4.3
+  bitwise equal: True
+lgm N= 4096 independent indicator_threads=8 aadc_threads=10: wall   48.82s cpu   425.0s cores  8.7
+lgm N= 4096 independent indicator_threads=8 aadc_threads=1: wall   36.89s cpu   258.1s cores  7.0
+lgm N= 4096 independent indicator_threads=1 aadc_threads=10: wall   97.87s cpu   353.4s cores  3.6
+lgm N= 4096 batched indicator_threads=8 aadc_threads=10: wall  244.36s cpu   650.2s cores  2.7
+  bitwise equal: True
+cva_csa N=   64 independent indicator_threads=3 aadc_threads=10: wall   93.09s cpu   458.6s cores  4.9
+cva_csa N=   64 independent indicator_threads=3 aadc_threads=3: wall   76.23s cpu   340.4s cores  4.5
+cva_csa N=   64 independent indicator_threads=1 aadc_threads=10: wall  110.69s cpu   423.3s cores  3.8
+cva_csa N=   64 batched indicator_threads=3 aadc_threads=10: wall   37.51s cpu   208.9s cores  5.6
+  bitwise equal: True
+cva_csa N=  256 independent indicator_threads=3 aadc_threads=10: wall  107.47s cpu  1078.4s cores 10.0
+cva_csa N=  256 independent indicator_threads=3 aadc_threads=3: wall  173.86s cpu   861.5s cores  5.0
+cva_csa N=  256 independent indicator_threads=1 aadc_threads=10: wall  204.02s cpu  1059.5s cores  5.2
+cva_csa N=  256 batched indicator_threads=3 aadc_threads=10: wall  117.65s cpu   739.9s cores  6.3
+  bitwise equal: True
+credit N= 2048 independent indicator_threads=3 aadc_threads=10: wall    1.21s cpu     6.7s cores  5.6
+credit N= 2048 independent indicator_threads=3 aadc_threads=3: wall    1.26s cpu     5.1s cores  4.1
+credit N= 2048 independent indicator_threads=1 aadc_threads=10: wall    1.52s cpu     6.4s cores  4.2
+credit N= 2048 batched indicator_threads=3 aadc_threads=10: wall    2.09s cpu     6.5s cores  3.1
+  bitwise equal: True
+credit N=16384 independent indicator_threads=3 aadc_threads=10: wall    4.84s cpu    38.5s cores  8.0
+credit N=16384 independent indicator_threads=3 aadc_threads=3: wall    6.07s cpu    31.0s cores  5.1
+credit N=16384 independent indicator_threads=1 aadc_threads=10: wall    8.53s cpu    36.3s cores  4.3
+credit N=16384 batched indicator_threads=3 aadc_threads=10: wall    6.97s cpu    32.3s cores  4.6
+  bitwise equal: True
+b2 N= 1024 independent indicator_threads=3 aadc_threads=10: wall    0.65s cpu     2.0s cores  3.1
+b2 N= 1024 independent indicator_threads=3 aadc_threads=3: wall    0.46s cpu     1.4s cores  3.1
+b2 N= 1024 independent indicator_threads=1 aadc_threads=10: wall    0.52s cpu     1.4s cores  2.6
+b2 N= 1024 batched indicator_threads=3 aadc_threads=10: wall    0.97s cpu     2.2s cores  2.3
+  bitwise equal: True
+b2 N=16384 independent indicator_threads=3 aadc_threads=10: wall    1.48s cpu    10.5s cores  7.1
+b2 N=16384 independent indicator_threads=3 aadc_threads=3: wall    1.74s cpu     8.4s cores  4.8
+b2 N=16384 independent indicator_threads=1 aadc_threads=10: wall    3.14s cpu    12.1s cores  3.8
+b2 N=16384 batched indicator_threads=3 aadc_threads=10: wall    1.84s cpu     9.1s cores  5.0
+  bitwise equal: True
+b1 N= 1024 independent indicator_threads=3 aadc_threads=10: wall    0.49s cpu     1.6s cores  3.3
+b1 N= 1024 independent indicator_threads=3 aadc_threads=3: wall    0.33s cpu     1.1s cores  3.4
+b1 N= 1024 independent indicator_threads=1 aadc_threads=10: wall    0.43s cpu     1.2s cores  2.7
+b1 N= 1024 batched indicator_threads=3 aadc_threads=10: wall    0.57s cpu     1.6s cores  2.8
+  bitwise equal: True
+b1 N=16384 independent indicator_threads=3 aadc_threads=10: wall    2.97s cpu    14.0s cores  4.7
+b1 N=16384 independent indicator_threads=3 aadc_threads=3: wall    2.46s cpu    10.4s cores  4.2
+b1 N=16384 independent indicator_threads=1 aadc_threads=10: wall    3.89s cpu    13.0s cores  3.3
+b1 N=16384 batched indicator_threads=3 aadc_threads=10: wall    1.33s cpu     9.0s cores  6.8
+  bitwise equal: True
+SWEEP_DONE
