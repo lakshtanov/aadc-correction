@@ -40,14 +40,14 @@ At a decreasing crossing both $`\Delta_rF`$ and $`\partial_u g`$ change sign. Wi
 
 ## Where each method wins (measured)
 
-Paths and time per estimate to an RMSE of 1% of the Greek (10 threads; Sobol option B, its one-off pilot after the "/"; full tables: [accuracy_tables.md](accuracy_tables.md)):
+Paths and time per estimate to an RMSE of 1% of the Greek (wall clock, at most 10 cores; Sobol option B, its one-off pilot after the "/"; full tables: [accuracy_tables.md](accuracy_tables.md)):
 
 | benchmark | Greek | hybrid chooses | its cost | the alternatives |
 |---|---|---|---|---|
 | B1 down-and-out (GBM) | ∂V/∂σ | δ (dated) | 8K (0.72 s / 0.81 s) | smoothing 1M (0.54 s + ε calibration 3.7 s); GVA-integral 32K (3.8 s) |
 | B2 Phoenix (Heston) | ∂V/∂S1 | δ (cascades) | 16K (1.3 s / 1.4 s) | smoothing 512K (0.19 s + ε 1.3 s); GVA-integral unreachable |
 | B4 credit autocall | ∂V/∂λ0 | coin + δ | 2K (1.2 s / 4.3 s) | event time 2nd order 4K (3.3 s); smoothing ≈70M |
-| B5 LGM range accrual | ∂V/∂λ0 | coin + δ | ≤256 (23 s / 72 s) | event time 2nd order ≤256 (21 s); smoothing ≈23M |
+| B5 LGM range accrual | ∂V/∂λ0 | coin + δ | ≤256 (6.9 s / 55 s) | event time 2nd order ≤256 (7.5 s); smoothing ≈23M |
 | B6 CVA with a CSA | ∂V/∂σ | CRN bump, step per Greek (multi-root: 207 switches) | 128K (2.4 s) MC, 32K (0.78 s) Sobol; setup 22 s | δ all crossings ≈73K (≈3.9 h) MC; smoothing (oracle ε) 128K (0.69 s), but 0.5% not reached by 256K; δ one root per pair: biased, 4–14 s.e. off the bump |
 | timer, ξ = 0.3, 52 steps (continuous) | ∂V/∂v0 | event time, 2nd order (Hill index 2.67) | ≈660K (≈10 s) MC, ≈164K (≈2.8 s) Sobol | δ for the grid target ≈773K (≈189 s) MC |
 | timer, ξ = 0.3, 208 steps (continuous) | ∂V/∂v0 | δ — fallback, Hill index 2.26 < 2.3 | ≈993K (≈61 min) MC, ≈30K (≈121 s) Sobol, grid target | event time would have taken ≈855K (≈58 s) MC: the fallback is conservative here |

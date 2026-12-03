@@ -84,3 +84,11 @@ The ξ = 0.5 runs were made before the tail check was added to the hybrid; their
 stale and unused. With the current code the hybrid falls back to δ there: `hybrid_fallback_check_xi0.5_N<52|208>.json`
 (`KINDS="auto, target continuous" M_HI=11`) are bitwise equal to the "delta (grid)" rows of the same files.
 Tables: `python benchmarks/make_timer_tables.py results/timer/hybrid_choice.json results/timer/timer_paths_xi*_N*.json`.
+
+## 9. Performance audit (`performance/`)
+`audit.py` (cores used, CPU time, cost against one AAD pass, per method and benchmark; `audit_*.json`), `sweep.py`
+(`sweep.log`: independent vs batched indicator jobs per number of paths, bitwise check), `gil.py` (parallel efficiency
+of AADC calls from Python threads). Used in: [docs/performance.md](../docs/performance.md).
+Benchmark 5 was re-timed with the batched driver (`accuracy/paths_lgm.*`, the event-time rows of `accuracy/kn_lgm.json`;
+same commands as section 1): means and standard deviations bitwise equal to the previous run, times 1.2–3x lower; the
+pilot of option B keeps its previous measurement (see the `note` in `paths_lgm.json`).

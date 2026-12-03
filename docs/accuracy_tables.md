@@ -1,6 +1,6 @@
 # Paths and time to a given accuracy — all benchmarks, all methods, the hybrid first
 
-Paths and time per estimate (10 threads, compiled tape; generation of the random inputs excluded) needed to reach an
+Paths and time per estimate (wall clock, at most 10 cores, compiled tape; generation of the random inputs excluded; [performance.md](performance.md)) needed to reach an
 RMSE (including the bias) of 1% and of 0.5% of each Greek, on benchmarks 1–6 and the timer option, for
 
 - **the hybrid** (`auto_hybrid.AutoHybridDriver`, [docs/hybrid.md](hybrid.md)) — always the first rows. Above each
@@ -104,10 +104,10 @@ Hybrid (auto_hybrid.py, target discrete): families {'coin': 0, 'chain_long': [],
 | smoothing + Sobol | 512K (0.19 s; ε 1.3 s) | 1M (0.39 s; ε 2.7 s) | 4M (1.5 s; ε 6.0 s) | 256K (0.10 s; ε 0.67 s) |
 | correction + MC | 64K (4.4 s) | 32K (2.4 s) | 1M (107.4 s) | 256K (16.3 s) |
 | **correction + Sobol, option B** | 16K (1.3 s / 1.4 s) | 32K (2.2 s / 2.3 s) | 256K (16.3 s / 16.3 s) | 64K (4.2 s / 4.3 s) |
-| GVA-local (Naumann) + MC | ≈888K (≈37.2 s) | ≈598K (≈73.3 s) | not reached by 128K (\|mean−ref\| ≈ 1.41%, not significant) | ≈1.9M (≈79.3 s) |
+| GVA-local (Naumann) + MC | ≈888K (≈37.2 s) | ≈598K (≈73.3 s) | not reached by 128K (5.5 s at 128K; \|mean−ref\| ≈ 1.41%, not significant) | ≈1.9M (≈79.3 s) |
 | GVA-local (Naumann) + Sobol | ≈432K (≈18.2 s) | ≈290K (≈35.6 s) | ≈2.5M (≈104.3 s) | ≈1.1M (≈44.8 s) |
-| GVA-integral, axis (Naumann) + MC | unreachable: bias ≥ 100% | ≈148K (≈11.6 s) | unreachable: bias ≥ 100% | unreachable: bias ≥ 100% |
-| GVA-integral, axis (Naumann) + Sobol | unreachable: bias ≥ 100% | 64K (5.2 s) | unreachable: bias ≥ 100% | unreachable: bias ≥ 100% |
+| GVA-integral, axis (Naumann) + MC | unreachable: bias ≥ 100% (10.2 s at 128K) | ≈148K (≈11.6 s) | unreachable: bias ≥ 100% (10.2 s at 128K) | unreachable: bias ≥ 100% (10.2 s at 128K) |
+| GVA-integral, axis (Naumann) + Sobol | unreachable: bias ≥ 100% (10.4 s at 128K) | 64K (5.2 s) | unreachable: bias ≥ 100% (10.4 s at 128K) | unreachable: bias ≥ 100% (10.4 s at 128K) |
 | ***RMSE ≤ 0.5%*** | | | | |
 | **hybrid (auto) + MC** | **256K (16.3 s)** | **128K (8.6 s)** | **≈1.8M (≈188.5 s)** | **1M (107.4 s)** |
 | **hybrid (auto) + Sobol, option B** | **256K (16.3 s / 16.3 s)** | **128K (8.4 s / 8.5 s)** | **1M (100.8 s / 100.9 s)** | **256K (16.3 s / 16.3 s)** |
@@ -115,10 +115,10 @@ Hybrid (auto_hybrid.py, target discrete): families {'coin': 0, 'chain_long': [],
 | smoothing + Sobol | 4M (1.5 s; ε 6.0 s) | 8M (3.1 s; ε 12.3 s) | ≈44.8M (≈16.4 s) | 2M (0.77 s; ε 8.5 s) |
 | correction + MC | 256K (16.3 s) | 128K (8.6 s) | ≈1.8M (≈188.5 s) | 1M (107.4 s) |
 | **correction + Sobol, option B** | 256K (16.3 s / 16.3 s) | 128K (8.4 s / 8.5 s) | 1M (100.8 s / 100.9 s) | 256K (16.3 s / 16.3 s) |
-| GVA-local (Naumann) + MC | ≈4.9M (≈206.5 s) | not reached by 128K (\|mean−ref\| ≈ 0.62%, not significant) | not reached by 128K (\|mean−ref\| ≈ 1.41%, not significant) | not reached by 128K (\|mean−ref\| ≈ 0.82%, not significant) |
+| GVA-local (Naumann) + MC | ≈4.9M (≈206.5 s) | not reached by 128K (5.5 s at 128K; \|mean−ref\| ≈ 0.62%, not significant) | not reached by 128K (5.5 s at 128K; \|mean−ref\| ≈ 1.41%, not significant) | not reached by 128K (5.5 s at 128K; \|mean−ref\| ≈ 0.82%, not significant) |
 | GVA-local (Naumann) + Sobol | ≈2.0M (≈85.9 s) | ≈3.2M (≈392.5 s) | ≈10.9M (≈459.0 s) | ≈4.3M (≈180.9 s) |
-| GVA-integral, axis (Naumann) + MC | unreachable: bias ≥ 100% | ≈593K (≈46.4 s) | unreachable: bias ≥ 100% | unreachable: bias ≥ 100% |
-| GVA-integral, axis (Naumann) + Sobol | unreachable: bias ≥ 100% | ≈340K (≈26.9 s) | unreachable: bias ≥ 100% | unreachable: bias ≥ 100% |
+| GVA-integral, axis (Naumann) + MC | unreachable: bias ≥ 100% (10.2 s at 128K) | ≈593K (≈46.4 s) | unreachable: bias ≥ 100% (10.2 s at 128K) | unreachable: bias ≥ 100% (10.2 s at 128K) |
+| GVA-integral, axis (Naumann) + Sobol | unreachable: bias ≥ 100% (10.4 s at 128K) | ≈340K (≈26.9 s) | unreachable: bias ≥ 100% (10.4 s at 128K) | unreachable: bias ≥ 100% (10.4 s at 128K) |
 
 ### Benchmark 3: down-and-out call (GBM + Hull–White)
 
@@ -160,37 +160,37 @@ Hybrid (auto_hybrid.py, target discrete): families {'coin': 104, 'chain_long': [
 | ***RMSE ≤ 1%*** | | | |
 | **hybrid (auto) + MC** | **4K (1.6 s)** | **256K (73.1 s)** | **256K (73.1 s)** |
 | **hybrid (auto) + Sobol, option B** | **2K (1.2 s / 4.3 s)** | **64K (17.3 s / 20.4 s)** | **64K (17.3 s / 20.4 s)** |
-| smoothing + MC | not reached by 1M (\|mean−ref\| ≈ 2.51%, not significant) | ≈94.9G (≈46.7 h) | ≈5.5M (≈9.2 s) |
-| smoothing + Sobol | ≈69.7M (≈123.1 s) | not reached by 1M (\|mean−ref\| ≈ 2.87%, not significant) | ≈2.6M (≈4.4 s) |
+| smoothing + MC | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 2.51%, not significant) | ≈94.9G (≈46.7 h) | ≈5.5M (≈9.2 s) |
+| smoothing + Sobol | ≈69.7M (≈123.1 s) | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 2.87%, not significant) | ≈2.6M (≈4.4 s) |
 | correction, coin + MC | 4K (1.6 s) | 256K (73.1 s) | 256K (73.1 s) |
 | **correction, coin + Sobol, option B** | 2K (1.2 s / 4.3 s) | 64K (17.3 s / 20.4 s) | 64K (17.3 s / 20.4 s) |
-| GVA-local (Naumann) + MC | unreachable: bias ≥ 8% | unreachable: bias ≥ 1.49% | not reached by 32K (\|mean−ref\| ≈ 1.92%, not significant) |
-| GVA-local (Naumann) + Sobol | unreachable: bias ≥ 10% | not reached by 32K (\|mean−ref\| ≈ 9.26%, not significant) | ≈421K (≈19 min) |
-| GVA-integral, axis (Naumann) + MC | 8K (14.9 s) | not reached by 32K (\|mean−ref\| ≈ 1.31%, not significant) | unreachable: bias ≥ 107% |
-| GVA-integral, axis (Naumann) + Sobol | ≤1K (8.8 s) | ≈36K (≈52.1 s) | unreachable: bias ≥ 107% |
-| event time (Kovalov–Naumann), 1st order (drift) + MC | unreachable: bias ≥ 1.29% | ≈4.0M (≈14 min) | ≈133K (≈27.5 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + Sobol | unreachable: bias ≥ 1.28% | ≈55K (≈12.0 s) | ≈107K (≈23.5 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + MC | ≈63K (≈13.0 s) | not reached by 32K (\|mean−ref\| ≈ 2.69%, not significant) | ≈133K (≈27.4 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≈50K (≈10.7 s) | not reached by 32K (\|mean−ref\| ≈ 2.88%, not significant) | ≈107K (≈22.7 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 8K (3.4 s) | not reached by 32K (\|mean−ref\| ≈ 1.75%, not significant) | ≈133K (≈28.6 s) |
+| GVA-local (Naumann) + MC | unreachable: bias ≥ 8% (17.6 s at 32K) | unreachable: bias ≥ 1.49% (17.6 s at 32K) | not reached by 32K (17.6 s at 32K; \|mean−ref\| ≈ 1.92%, not significant) |
+| GVA-local (Naumann) + Sobol | unreachable: bias ≥ 10% (17.6 s at 32K) | not reached by 32K (17.6 s at 32K; \|mean−ref\| ≈ 9.26%, not significant) | ≈421K (≈19 min) |
+| GVA-integral, axis (Naumann) + MC | 8K (14.9 s) | not reached by 32K (46.2 s at 32K; \|mean−ref\| ≈ 1.31%, not significant) | unreachable: bias ≥ 107% (46.2 s at 32K) |
+| GVA-integral, axis (Naumann) + Sobol | ≤1K (8.8 s) | ≈36K (≈52.1 s) | unreachable: bias ≥ 107% (47.1 s at 32K) |
+| event time (Kovalov–Naumann), 1st order (drift) + MC | unreachable: bias ≥ 1.29% (6.8 s at 32K) | ≈4.0M (≈14 min) | ≈133K (≈27.5 s) |
+| event time (Kovalov–Naumann), 1st order (drift) + Sobol | unreachable: bias ≥ 1.28% (7.2 s at 32K) | ≈55K (≈12.0 s) | ≈107K (≈23.5 s) |
+| event time (Kovalov–Naumann), 2nd order (Stein) + MC | ≈63K (≈13.0 s) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 2.69%, not significant) | ≈133K (≈27.4 s) |
+| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≈50K (≈10.7 s) | not reached by 32K (6.9 s at 32K; \|mean−ref\| ≈ 2.88%, not significant) | ≈107K (≈22.7 s) |
+| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 8K (3.4 s) | not reached by 32K (7.0 s at 32K; \|mean−ref\| ≈ 1.75%, not significant) | ≈133K (≈28.6 s) |
 | event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | 4K (3.3 s) | ≈121K (≈25.2 s) | ≈107K (≈22.3 s) |
 | ***RMSE ≤ 0.5%*** | | | |
 | **hybrid (auto) + MC** | **16K (4.7 s)** | **≈2.2M (≈37 min)** | **≈608K (≈10 min)** |
 | **hybrid (auto) + Sobol, option B** | **4K (1.6 s / 4.7 s)** | **256K (73.5 s / 76.6 s)** | **256K (73.5 s / 76.6 s)** |
-| smoothing + MC | not reached by 1M (\|mean−ref\| ≈ 2.51%, not significant) | not reached by 1M (\|mean−ref\| ≈ 0.98%, not significant) | not reached by 1M (\|mean−ref\| ≈ 0.58%, not significant) |
-| smoothing + Sobol | ≈291.8M (≈515.4 s) | not reached by 1M (\|mean−ref\| ≈ 2.87%, not significant) | ≈23.2M (≈40.4 s) |
+| smoothing + MC | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 2.51%, not significant) | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 0.98%, not significant) | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 0.58%, not significant) |
+| smoothing + Sobol | ≈291.8M (≈515.4 s) | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 2.87%, not significant) | ≈23.2M (≈40.4 s) |
 | correction, coin + MC | 16K (4.7 s) | ≈2.2M (≈37 min) | ≈608K (≈10 min) |
 | **correction, coin + Sobol, option B** | 4K (1.6 s / 4.7 s) | 256K (73.5 s / 76.6 s) | 256K (73.5 s / 76.6 s) |
-| GVA-local (Naumann) + MC | unreachable: bias ≥ 8% | unreachable: bias ≥ 1.49% | not reached by 32K (\|mean−ref\| ≈ 1.92%, not significant) |
-| GVA-local (Naumann) + Sobol | unreachable: bias ≥ 10% | unreachable: bias ≥ 0.66% | not reached by 32K (\|mean−ref\| ≈ 0.51%, not significant) |
-| GVA-integral, axis (Naumann) + MC | 32K (46.2 s) | not reached by 32K (\|mean−ref\| ≈ 1.31%, not significant) | unreachable: bias ≥ 107% |
-| GVA-integral, axis (Naumann) + Sobol | 4K (10.5 s) | ≈149K (≈214.5 s) | unreachable: bias ≥ 107% |
-| event time (Kovalov–Naumann), 1st order (drift) + MC | unreachable: bias ≥ 1.29% | not reached by 32K (\|mean−ref\| ≈ 0.90%, not significant) | ≈534K (≈110.2 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + Sobol | unreachable: bias ≥ 1.28% | ≈416K (≈90.8 s) | ≈626K (≈136.7 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + MC | ≈834K (≈172.0 s) | not reached by 32K (\|mean−ref\| ≈ 2.69%, not significant) | ≈534K (≈110.1 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≈207K (≈43.9 s) | not reached by 32K (\|mean−ref\| ≈ 2.88%, not significant) | ≈626K (≈132.4 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 32K (7.0 s) | not reached by 32K (\|mean−ref\| ≈ 1.75%, not significant) | ≈534K (≈114.9 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | 16K (4.0 s) | not reached by 32K (\|mean−ref\| ≈ 0.53%, not significant) | ≈626K (≈130.0 s) |
+| GVA-local (Naumann) + MC | unreachable: bias ≥ 8% (17.6 s at 32K) | unreachable: bias ≥ 1.49% (17.6 s at 32K) | not reached by 32K (17.6 s at 32K; \|mean−ref\| ≈ 1.92%, not significant) |
+| GVA-local (Naumann) + Sobol | unreachable: bias ≥ 10% (17.6 s at 32K) | unreachable: bias ≥ 0.66% (17.6 s at 32K) | not reached by 32K (17.6 s at 32K; \|mean−ref\| ≈ 0.51%, not significant) |
+| GVA-integral, axis (Naumann) + MC | 32K (46.2 s) | not reached by 32K (46.2 s at 32K; \|mean−ref\| ≈ 1.31%, not significant) | unreachable: bias ≥ 107% (46.2 s at 32K) |
+| GVA-integral, axis (Naumann) + Sobol | 4K (10.5 s) | ≈149K (≈214.5 s) | unreachable: bias ≥ 107% (47.1 s at 32K) |
+| event time (Kovalov–Naumann), 1st order (drift) + MC | unreachable: bias ≥ 1.29% (6.8 s at 32K) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 0.90%, not significant) | ≈534K (≈110.2 s) |
+| event time (Kovalov–Naumann), 1st order (drift) + Sobol | unreachable: bias ≥ 1.28% (7.2 s at 32K) | ≈416K (≈90.8 s) | ≈626K (≈136.7 s) |
+| event time (Kovalov–Naumann), 2nd order (Stein) + MC | ≈834K (≈172.0 s) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 2.69%, not significant) | ≈534K (≈110.1 s) |
+| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≈207K (≈43.9 s) | not reached by 32K (6.9 s at 32K; \|mean−ref\| ≈ 2.88%, not significant) | ≈626K (≈132.4 s) |
+| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 32K (7.0 s) | not reached by 32K (7.0 s at 32K; \|mean−ref\| ≈ 1.75%, not significant) | ≈534K (≈114.9 s) |
+| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | 16K (4.0 s) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 0.53%, not significant) | ≈626K (≈130.0 s) |
 
 ### Benchmark 5: range accrual on a 3M LGM rate (252 days)
 
@@ -199,39 +199,39 @@ Hybrid (auto_hybrid.py, target discrete): families {'coin': 252, 'chain_long': [
 | | dV/dR0 | dV/dsigma_r | dV/dlambda0 |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto) + MC** | **512 (39.8 s)** | **2K (31.9 s)** | **1K (33.0 s)** |
-| **hybrid (auto) + Sobol, option B** | **≤256 (23.3 s / 71.8 s)** | **≤256 (23.3 s / 71.8 s)** | **≤256 (23.3 s / 71.8 s)** |
+| **hybrid (auto) + MC** | **512 (14.7 s)** | **2K (32.7 s)** | **1K (19.0 s)** |
+| **hybrid (auto) + Sobol, option B** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** |
 | smoothing + MC | 64K (0.35 s; ε 2.5 s) | 32K (0.20 s; ε 1.4 s) | ≈339.0M (≈31 min) |
 | smoothing + Sobol | ≤1K (0.02 s; ε 0.12 s) | 4K (0.04 s; ε 0.27 s) | ≈23.1M (≈123.4 s) |
-| correction, coin + MC | 512 (39.8 s) | 2K (31.9 s) | 1K (33.0 s) |
-| **correction, coin + Sobol, option B** | ≤256 (23.3 s / 71.8 s) | ≤256 (23.3 s / 71.8 s) | ≤256 (23.3 s / 71.8 s) |
-| GVA-local (Naumann) + MC | not reached by 1K (\|mean−ref\| ≈ 2.39%, not significant) | not reached by 1K (\|mean−ref\| ≈ 1.08%, not significant) | not reached by 1K (\|mean−ref\| ≈ 10.55%, not significant) |
-| GVA-local (Naumann) + Sobol | not reached by 1K (\|mean−ref\| ≈ 1.04%, not significant) | not reached by 1K (\|mean−ref\| ≈ 1.84%, not significant) | unreachable: bias ≥ 7% |
-| GVA-integral, axis (Naumann) + MC | not reached by 1K (\|mean−ref\| ≈ 2.58%, not significant) | not reached by 1K (\|mean−ref\| ≈ 1.10%, not significant) | 512 (61.2 s) |
-| GVA-integral, axis (Naumann) + Sobol | not reached by 1K (\|mean−ref\| ≈ 1.65%, not significant) | ≈10K (≈11 min) | ≤256 (55.1 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + MC | 512 (34.5 s) | ≈3K (≈82.3 s) | 1K (30.7 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + Sobol | ≤256 (20.7 s) | ≤256 (20.7 s) | ≤256 (20.7 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + MC | 512 (34.2 s) | ≈3K (≈82.5 s) | 1K (30.8 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≤256 (20.3 s) | ≤256 (20.3 s) | ≤256 (20.3 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 512 (34.7 s) | ≈3K (≈82.2 s) | 1K (30.6 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | ≤256 (20.6 s) | ≤256 (20.6 s) | ≤256 (20.6 s) |
+| correction, coin + MC | 512 (14.7 s) | 2K (32.7 s) | 1K (19.0 s) |
+| **correction, coin + Sobol, option B** | ≤256 (6.9 s / 55.3 s) | ≤256 (6.9 s / 55.3 s) | ≤256 (6.9 s / 55.3 s) |
+| GVA-local (Naumann) + MC | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 2.39%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.08%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 10.55%, not significant) |
+| GVA-local (Naumann) + Sobol | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.04%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.84%, not significant) | unreachable: bias ≥ 7% (25.2 s at 1K) |
+| GVA-integral, axis (Naumann) + MC | not reached by 1K (67.9 s at 1K; \|mean−ref\| ≈ 2.58%, not significant) | not reached by 1K (67.9 s at 1K; \|mean−ref\| ≈ 1.10%, not significant) | 512 (61.2 s) |
+| GVA-integral, axis (Naumann) + Sobol | not reached by 1K (69.0 s at 1K; \|mean−ref\| ≈ 1.65%, not significant) | ≈10K (≈11 min) | ≤256 (55.1 s) |
+| event time (Kovalov–Naumann), 1st order (drift) + MC | 512 (15.8 s) | ≈3K (≈55.3 s) | 1K (20.6 s) |
+| event time (Kovalov–Naumann), 1st order (drift) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
+| event time (Kovalov–Naumann), 2nd order (Stein) + MC | 512 (15.1 s) | ≈3K (≈51.7 s) | 1K (19.3 s) |
+| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
+| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 512 (15.0 s) | ≈3K (≈52.1 s) | 1K (19.4 s) |
+| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto) + MC** | **1K (33.0 s)** | **≈4K (≈64.9 s)** | **2K (31.9 s)** |
-| **hybrid (auto) + Sobol, option B** | **≤256 (23.3 s / 71.8 s)** | **≤256 (23.3 s / 71.8 s)** | **≤256 (23.3 s / 71.8 s)** |
-| smoothing + MC | ≈304K (≈1.6 s) | 128K (0.66 s; ε 4.7 s) | not reached by 256K (\|mean−ref\| ≈ 0.55%, not significant) |
+| **hybrid (auto) + MC** | **1K (19.0 s)** | **≈4K (≈66.6 s)** | **2K (32.7 s)** |
+| **hybrid (auto) + Sobol, option B** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** |
+| smoothing + MC | ≈304K (≈1.6 s) | 128K (0.66 s; ε 4.7 s) | not reached by 256K (1.3 s at 256K; \|mean−ref\| ≈ 0.55%, not significant) |
 | smoothing + Sobol | 4K (0.04 s; ε 0.27 s) | 16K (0.13 s; ε 0.84 s) | ≈136.6M (≈12 min) |
-| correction, coin + MC | 1K (33.0 s) | ≈4K (≈64.9 s) | 2K (31.9 s) |
-| **correction, coin + Sobol, option B** | ≤256 (23.3 s / 71.8 s) | ≤256 (23.3 s / 71.8 s) | ≤256 (23.3 s / 71.8 s) |
-| GVA-local (Naumann) + MC | not reached by 1K (\|mean−ref\| ≈ 2.39%, not significant) | not reached by 1K (\|mean−ref\| ≈ 1.08%, not significant) | not reached by 1K (\|mean−ref\| ≈ 10.55%, not significant) |
-| GVA-local (Naumann) + Sobol | not reached by 1K (\|mean−ref\| ≈ 2.29%, not significant) | not reached by 1K (\|mean−ref\| ≈ 1.84%, not significant) | unreachable: bias ≥ 7% |
-| GVA-integral, axis (Naumann) + MC | not reached by 1K (\|mean−ref\| ≈ 2.58%, not significant) | not reached by 1K (\|mean−ref\| ≈ 1.10%, not significant) | ≈2K (≈112.4 s) |
-| GVA-integral, axis (Naumann) + Sobol | not reached by 1K (\|mean−ref\| ≈ 1.65%, not significant) | ≈401K (≈7.5 h) | ≤256 (55.1 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + MC | 1K (30.7 s) | ≈47K (≈24 min) | ≈1K (≈40.2 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + Sobol | ≤256 (20.7 s) | ≤256 (20.7 s) | ≤256 (20.7 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + MC | 1K (30.8 s) | ≈47K (≈24 min) | ≈1K (≈40.3 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≤256 (20.3 s) | ≤256 (20.3 s) | ≤256 (20.3 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 1K (30.6 s) | ≈47K (≈24 min) | ≈1K (≈40.2 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | ≤256 (20.6 s) | ≤256 (20.6 s) | ≤256 (20.6 s) |
+| correction, coin + MC | 1K (19.0 s) | ≈4K (≈66.6 s) | 2K (32.7 s) |
+| **correction, coin + Sobol, option B** | ≤256 (6.9 s / 55.3 s) | ≤256 (6.9 s / 55.3 s) | ≤256 (6.9 s / 55.3 s) |
+| GVA-local (Naumann) + MC | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 2.39%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.08%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 10.55%, not significant) |
+| GVA-local (Naumann) + Sobol | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 2.29%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.84%, not significant) | unreachable: bias ≥ 7% (25.2 s at 1K) |
+| GVA-integral, axis (Naumann) + MC | not reached by 1K (67.9 s at 1K; \|mean−ref\| ≈ 2.58%, not significant) | not reached by 1K (67.9 s at 1K; \|mean−ref\| ≈ 1.10%, not significant) | ≈2K (≈112.4 s) |
+| GVA-integral, axis (Naumann) + Sobol | not reached by 1K (69.0 s at 1K; \|mean−ref\| ≈ 1.65%, not significant) | ≈401K (≈7.5 h) | ≤256 (55.1 s) |
+| event time (Kovalov–Naumann), 1st order (drift) + MC | 1K (20.6 s) | ≈47K (≈16 min) | ≈1K (≈27.0 s) |
+| event time (Kovalov–Naumann), 1st order (drift) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
+| event time (Kovalov–Naumann), 2nd order (Stein) + MC | 1K (19.3 s) | ≈47K (≈15 min) | ≈1K (≈25.3 s) |
+| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
+| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 1K (19.4 s) | ≈47K (≈15 min) | ≈1K (≈25.5 s) |
+| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
 
 ### Benchmark 6: CVA with a CSA (examples/example_cva_csa.py; path-dependent discontinuities)
 
@@ -249,8 +249,8 @@ Hybrid (auto_hybrid.py, target discrete): families {'coin': 0, 'chain_long': [],
 | ***RMSE ≤ 0.5%*** | | | |
 | **hybrid (auto) + MC** (setup 22.3 s) | **≈202K (≈3.8 s)** | **≈2.1M (≈38.4 s)** | **8K (0.22 s)** |
 | **hybrid (auto) + Sobol** (setup 23.9 s) | **128K (2.5 s)** | **≈399K (≈7.6 s)** | **≤1K (0.06 s)** |
-| smoothing + MC | not reached by 256K (\|mean−ref\| ≈ 0.95%, not significant) | 128K (0.72 s; ε 3.0 s) | 8K (0.07 s; ε 0.28 s) |
-| smoothing + Sobol | not reached by 256K (\|mean−ref\| ≈ 0.70%, not significant) | 128K (0.84 s; ε 3.1 s) | ≤1K (0.01 s; ε 0.05 s) |
+| smoothing + MC | not reached by 256K (1.4 s at 256K; \|mean−ref\| ≈ 0.95%, not significant) | 128K (0.72 s; ε 3.0 s) | 8K (0.07 s; ε 0.28 s) |
+| smoothing + Sobol | not reached by 256K (1.4 s at 256K; \|mean−ref\| ≈ 0.70%, not significant) | 128K (0.84 s; ε 3.1 s) | ≤1K (0.01 s; ε 0.05 s) |
 | correction, all roots + MC | ≈292K (≈15.5 h) | ≈109K (≈5.8 h) | ≈12K (≈38 min) |
 | **correction, all roots + Sobol, option B** | ≈100K (≈5.2 h) | ≈46K (≈2.4 h) | 1K (219.5 s / 221.1 s) |
 
