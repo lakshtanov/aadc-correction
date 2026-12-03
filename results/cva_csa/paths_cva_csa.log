@@ -1,0 +1,20 @@
+  correction, all roots + MC N=2^8: std 0.0104 0.00556 0.00385  104.1s (R=8)
+  correction, all roots + MC N=2^9: std 0.0138 0.00693 0.0025  141.7s (R=8)
+  correction, all roots + MC N=2^10: std 0.00803 0.00578 0.00162  225.1s (R=8)
+  correction, all roots + MC N=2^11: std 0.00781 0.00187 0.00156  390.4s (R=8)
+  correction, all roots + Sobol N=2^8: std 0.0112 0.00623 0.00118  102.7s (R=8)
+  correction, all roots + Sobol N=2^9: std 0.0058 0.00337 0.00121  140.5s (R=8)
+  correction, all roots + Sobol N=2^10: std 0.00541 0.00225 0.000565  219.5s (R=8)
+  correction, all roots + Sobol N=2^11: std 0.00458 0.00121 0.000449  379.5s (R=8)
+
+cva_csa: |Greek| dV/dsigma +0.1312  dV/dr0 -0.0512  dV/dh +0.1290
+
+RMSE <= 1.0% of |Greek|  (paths (time per estimate)):
+  dV/dsigma         bump (CRN, MC):       53,720 (0.33s) | correction, all roots + MC: >2,048 | correction, all roots + Sobol: >2,048
+  dV/dr0            bump (CRN, MC):      139,256 (0.83s) | correction, all roots + MC: >2,048 | correction, all roots + Sobol: >2,048
+  dV/dh             bump (CRN, MC):        1,817 (0.01s) | correction, all roots + MC: >2,048 | correction, all roots + Sobol: 256 (102.68s)
+
+RMSE <= 0.5% of |Greek|  (paths (time per estimate)):
+  dV/dsigma         bump (CRN, MC):      214,880 (1.32s) | correction, all roots + MC: >2,048 | correction, all roots + Sobol: >2,048
+  dV/dr0            bump (CRN, MC):      557,023 (3.32s) | correction, all roots + MC: >2,048 | correction, all roots + Sobol: >2,048
+  dV/dh             bump (CRN, MC):        7,265 (0.04s) | correction, all roots + MC: >2,048 | correction, all roots + Sobol: 1,024 (219.53s)

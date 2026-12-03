@@ -1,0 +1,15 @@
+{
+ "product": "b3",
+ "target": "discrete",
+ "families": {
+  "coin": 0,
+  "chain_long": [],
+  "chain_short": 0,
+  "multi_root": 0,
+  "cascade": 0,
+  "dated": 50
+ },
+ "choice": "delta",
+ "row": "correction",
+ "bitwise": true
+}
