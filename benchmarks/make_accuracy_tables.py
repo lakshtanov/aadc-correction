@@ -18,7 +18,8 @@ import json, glob, sys, math, os
 
 TITLE = {"b1": "Benchmark 1: down-and-out call (GBM, 50 dates)", "b2": "Benchmark 2: 3-asset Phoenix autocallable (Heston)",
          "b3": "Benchmark 3: down-and-out call (GBM + Hull–White)", "credit": "Benchmark 4: credit-linked autocallable (σλ = 0.10)",
-         "lgm": "Benchmark 5: range accrual on a 3M LGM rate (252 days)"}
+         "lgm": "Benchmark 5: range accrual on a 3M LGM rate (252 days)",
+         "cva_csa": "Benchmark 6: CVA with a CSA (examples/example_cva_csa.py; path-dependent discontinuities)"}
 
 
 def fmt_n(n):
@@ -46,6 +47,9 @@ def cell_corr(rows, i, tgt, extra=0.0):
     return f"≈{fmt_big(n_need)} (≈{ftime(r['time'] * n_need / r['N'] + extra)})"
 
 
+REF_SE = None          # standard errors of the reference Greeks (set per table): part of every significance test
+
+
 def cell_rmse(rows, i, tgt, ref, calib_label):
     ok = [r for r in rows if r["rmse"][i] <= tgt]
     if ok:
@@ -57,8 +61,9 @@ def cell_rmse(rows, i, tgt, ref, calib_label):
     for e in sorted({r.get("eps", 0.0) for r in rows}):
         big = max((r for r in rows if r.get("eps", 0.0) == e), key=lambda r: r["N"])
         bias, sd = abs(big["mean"][i] - ref[i]), big["std"][i]
-        if bias - 2 * sd / math.sqrt(big["R"]) > tgt:
-            floors.append(bias - 2 * sd / math.sqrt(big["R"])); continue
+        err = math.sqrt(sd ** 2 / big["R"] + (REF_SE[i] ** 2 if REF_SE else 0.0))   # method and reference
+        if bias - 2 * err > tgt:
+            floors.append(bias - 2 * err); continue
         room = tgt ** 2 - bias ** 2
         if room <= 0:
             weak.append(bias); continue
@@ -67,6 +72,8 @@ def cell_rmse(rows, i, tgt, ref, calib_label):
             best = (n_need, t_need)
     if best is not None:
         return f"≈{fmt_big(best[0])} (≈{ftime(best[1])})"
+    if weak:                                                       # some eps not proven biased: no claim of a floor
+        return f"not reached by {fmt_n(max(r['N'] for r in rows))} (\\|mean−ref\\| ≈ {100 * min(weak) / abs(ref[i]):.2f}%, not significant)"
     if not floors:
         return f"not reached by {fmt_n(max(r['N'] for r in rows))} (\\|mean−ref\\| ≈ {100 * min(weak) / abs(ref[i]):.2f}%, not significant)"
     pct = 100 * min(floors) / abs(ref[i])
@@ -99,6 +106,13 @@ def kn_groups(folder, prod, G):
 def table(folder, prod):
     pf = next(p for p in (os.path.join(folder, f"paths_{prod}.json"), os.path.join(folder, f"paths_{prod}_v2.json")) if os.path.exists(p))
     P = json.load(open(pf)); names, G = P["names"], P["greek"]
+    global REF_SE
+    if P.get("greek_se"):                                              # an external reference with its error
+        REF_SE = P["greek_se"]
+    else:                                                              # the reference row: last N of the corrected Sobol run
+        key = [k for k in P["rows"] if ("coin" in k or "all roots" in k or prod.startswith("b")) and k.endswith("+ Sobol")]
+        last = P["rows"][key[0]][-1] if key else None
+        REF_SE = [s_ / math.sqrt(last["R"]) for s_ in last["std"]] if last else None
     P["rows"] = {k: v for k, v in P["rows"].items() if "default directions" not in k}
     rot = P["rotation_time_option_B"]
     S = {"smoothing + MC": [], "smoothing + Sobol": []}
@@ -107,13 +121,36 @@ def table(folder, prod):
         for k in S:
             S[k] += [with_rmse(r, d["R"], G) for r in d["rows"][k]]
     KN = kn_groups(folder, prod, G)
-    lines = [f"### {TITLE[prod]}", "", "| | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
+    hf = os.path.join(folder, f"hybrid_{prod}.json")
+    HY = json.load(open(hf)) if os.path.exists(hf) else None          # bench_hybrid_check.py: choice + bitwise check
+    lines = [f"### {TITLE[prod]}", ""]
+    if HY:
+        how = (f"bitwise equal to the run of '{HY['row']}' on the same paths: {HY['bitwise']}" if HY["bitwise"] is not None
+               else "its rows are its own run (below)")
+        lines += [f"Hybrid (auto_hybrid.py, target {HY['target']}): families {HY['families']} -> **{HY['choice']}**; {how}.", ""]
+    lines += ["| | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
     for tgt in (0.01, 0.005):
         lines.append(f"| ***RMSE ≤ {tgt * 100:g}%*** |" + " |" * len(names))
+        # 1) the hybrid first: its own run, or the run of the driver it chose (bitwise checked)
+        for k, rows in P["rows"].items():
+            if k.startswith("hybrid"):
+                rr = [with_rmse(x, x.get("R", P.get("R", 8)), G) for x in rows]
+                setup = (P.get("hybrid") or {}).get("setup", 0.0) + (rot if k.endswith("+ Sobol") else 0.0)
+                lines.append(f"| **{k}** (setup {ftime(setup)}) | " +
+                             " | ".join(f"**{cell_rmse(rr, i, tgt * abs(G[i]), G, 'ε')}**" for i in range(len(names))) + " |")
+        if HY and HY["bitwise"]:
+            for src, extra in (("MC", 0.0), ("Sobol", rot)):
+                rows = P["rows"].get(f"{HY['row']} + {src}")
+                if rows:
+                    lines.append(f"| **hybrid (auto) + {src}{', option B' if src == 'Sobol' else ''}** | " +
+                                 " | ".join(f"**{cell_corr(rows, i, tgt * abs(G[i]), extra)}**" for i in range(len(names))) + " |")
+        # 2) smoothing, 3) the correction, 4) Kovalov-Naumann
         for k, rows in S.items():
             if rows:
                 lines.append(f"| {k} | " + " | ".join(cell_rmse(rows, i, tgt * abs(G[i]), G, "ε") for i in range(len(names))) + " |")
         for k, rows in P["rows"].items():
+            if k.startswith("hybrid"):
+                continue
             sob = k.endswith("+ Sobol")
             lab = k + (", option B" if sob else "").replace(", option A", ", option A (model layout)")
             lab = f"**{lab}**" if sob else lab.replace(", option A", ", option A (model layout)")
@@ -124,5 +161,6 @@ def table(folder, prod):
 
 
 if __name__ == "__main__":
-    folder = sys.argv[1]; prods = sys.argv[2:] or ["b1", "b2", "b3", "credit", "lgm"]
+    folder = sys.argv[1]; prods = sys.argv[2:] or [p for p in ["b1", "b2", "b3", "credit", "lgm", "cva_csa"]
+                                                   if glob.glob(os.path.join(folder, f"paths_{p}*.json"))]
     print("\n\n".join(table(folder, p) for p in prods))

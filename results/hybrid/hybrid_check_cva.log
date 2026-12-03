@@ -1,0 +1,1 @@
+cva_csa  families {'coin': 0, 'chain_long': [], 'chain_short': 63, 'multi_root': 207, 'cascade': 216, 'dated': 10} -> central bump with common random numbers (4 Greeks): ~2.59s to 1% against ~114s for the best smoothing (own run, no bitwise check)
