@@ -105,6 +105,7 @@ class GVALocal(CorrectionDriverFries):
 def gva_integral(funcs, payoff_res, z_args, theta_args, theta_values, **kw):
     """CorrectionDriverVec2 with every slice along a coordinate axis (the input of largest |weight| in the indicator's
     gradient at Z = 0) instead of the normal; coins off; no linear-root shortcut (it assumes the normal direction)."""
+    kw.setdefault("batch_indicators", False)          # measured slower for axis slices (many Newton rounds)
     d = CorrectionDriverVec2(funcs, payoff_res, z_args, theta_args, coins="off", linear_roots=False, **kw)
     d.precompute_directions(theta_values)
     newdir = []
