@@ -63,7 +63,7 @@ class CorrectionDriverVec2:
                 from funcs.cmp_switches() (requires register_switches at recording).
             indicator_types: list of 'jump' or 'kink'. If None, auto-discovered.
             indicator_threads: indicators processed concurrently (Python threads; AADC releases the GIL).
-            batch_indicators: "auto" (default: on with >= 200 indicators), True, False. On: the jobs of all indicators
+            batch_indicators: "auto" (default: on with >= 500 indicators and <= 1024 paths), True, False. On: the jobs of all indicators
                 advance in lock step and their small forward requests are merged into large AADC calls (one call
                 instead of hundreds; sign flips of all indicators as a bit mask) -- for tapes with many indicators and
                 few paths per call, where the per-call cost of AADC dominates. Results are bitwise identical either way.
@@ -331,8 +331,10 @@ class CorrectionDriverVec2:
 
         z_cols = np.asfortranarray(z_all)             # once: columns of the paths for the Newton/jump points
         gens = {i: self._indicator_correction(i, z_all, z_cols, g_all, vdg_all) for i in range(self.n_ind)}
-        batched = (self.n_ind >= 200) if self.batch_indicators == "auto" else bool(self.batch_indicators)
-        if batched:                                    # many indicators (B5: 756): merged calls, measured 2.5x faster
+        # "auto": many indicators and few paths per call (measured: B5, 756 indicators, 2.2x faster at 512 paths, 1.4x at
+        # 1024, slower from 2048; B6, 240 indicators: faster only below 256 paths)
+        batched = (self.n_ind >= 500 and M <= 1024) if self.batch_indicators == "auto" else bool(self.batch_indicators)
+        if batched:
             res = self._drive_batched(gens)
         else:                                          # one indicator at a time per thread, its calls one by one
             run1 = lambda i: self._drive_one(gens[i])
