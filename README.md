@@ -204,7 +204,7 @@ to ~100% on ∂V/∂λ0 for small steps.
 - Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour); the bump of B1–B5 has a fixed
   step whose bias is not counted (B6: steps tuned per Greek, bias counted). Timer option:
   [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script:
-  `benchmarks/make_summary_table.py <inputs> markdown`.
+  `benchmarks/make_summary_table.py <inputs> markdown results/race` (the last column from the race JSON).
 
 All tables (1% and 0.5%, all Greeks, every method incl. the Kovalov–Naumann variants and GVA): [docs/accuracy_tables.md](docs/accuracy_tables.md). How the references, the cells and the times are defined, and the checks behind them: [docs/methodology.md](docs/methodology.md). Raw outputs and the exact commands: [results/README.md](results/README.md).
 

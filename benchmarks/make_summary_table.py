@@ -46,16 +46,11 @@ def fmt(t):
     return "—" if t is None else ("not reached" if t == INF else M.ftime(t))
 
 
-def summary(folder, prod, target=0.01):
-    P = json.load(open(os.path.join(folder, f"paths_{prod}.json"))); names, G = P["names"], P["greek"]
-    K = len(names); rot = P.get("rotation_time_option_B", 0.0); tg = [target * abs(g) for g in G]
-    out = dict(prod=prod, K=K)
-    corr = {k: v for k, v in P["rows"].items() if not k.startswith("hybrid") and "option A" not in k}
-    mc = [v for k, v in corr.items() if k.endswith("+ MC")][0]; sb = [v for k, v in corr.items() if k.endswith("+ Sobol")][0]
-    out["corr_mc"] = max(t_unbiased(mc, i, tg[i])[1] for i in range(K))
-    out["corr_sobol"] = max(t_unbiased(sb, i, tg[i])[1] for i in range(K)) + rot
+def load_smoothing(folder, prod, G, rot):
+    """smoothing rows per source; (eps, N) present in two files kept once (the larger R); Sobol rows carry the one-off
+    pilot of option B as a field where it was used (no bridge)"""
     S = {"smoothing + MC": [], "smoothing + Sobol": []}
-    pilot_s = 0.0 if prod in M.SMOOTH_BRIDGE else rot      # option B rotation for smoothing + Sobol: its pilot counts
+    pilot_s = 0.0 if prod in M.SMOOTH_BRIDGE else rot
     seen = {}
     for f in sorted(glob.glob(os.path.join(folder, f"smooth_{prod}*.json"))):
         d = json.load(open(f))
@@ -68,7 +63,50 @@ def summary(folder, prod, target=0.01):
                     S[k] = [y for y in S[k] if (y.get("eps"), y["N"]) != key[1:]]
                 seen[key] = d["R"]
                 S[k].append(M.with_rmse(dict(x, eps=x.get("eps"), pilot=(pilot_s if k.endswith("Sobol") else 0.0)), d["R"], G))
+    return S
 
+
+def race_picks(folder, race_dir, target=0.01):
+    """{(product, target): (label, measured time of the race's pick)} from race_<p>.json (bench_race.py): the time of the
+    picked method and source from the same tables as the other columns"""
+    out = {}
+    for p in NAME:
+        rf = os.path.join(race_dir, f"race_{p}.json")
+        if not os.path.exists(rf) or not os.path.exists(os.path.join(folder, f"paths_{p}.json")):
+            continue
+        b = json.load(open(rf))[p]["best"]; m, src = b["method"], b["source"]
+        r = summary(folder, p, target)
+        P = json.load(open(os.path.join(folder, f"paths_{p}.json"))); G = P["greek"]; K = len(P["names"])
+        tg = [target * abs(g) for g in G]
+        if m == "delta":
+            t, lab = (r["corr_sobol"] if src == "Sobol" else r["corr_mc"]), ("δ + coin" if p in ("credit", "lgm") else "δ-correction")
+        elif m.startswith("smoothing"):
+            rows = load_smoothing(folder, p, G, P.get("rotation_time_option_B", 0.0))[f"smoothing + {src}"]
+            eps = b.get("eps") or [m.split("=")[1]] * K
+            T = {}
+            for i, e in enumerate(eps):
+                ti = t_biased([x for x in rows if x["eps"] is not None and abs(float(x["eps"]) - float(e)) < 1e-12], i, tg[i], G)[1]
+                T[e] = max(T.get(e, 0.0), ti)
+            t, lab = sum(T.values()), "smoothing ε=" + "/".join(sorted(set(eps), key=float))
+        elif m.startswith("bump"):
+            t, lab = (r["bump_all"] if r.get("bump_src", "MC") == src or p != "cva_csa" else r["bump_all"]), "CRN bump"
+            if p != "cva_csa" and src == "Sobol":
+                t, lab = b["time"], "CRN bump (race forecast; no measured Sobol bump)"
+        else:
+            t, lab = (r["hybrid"][1] if r.get("hybrid") else b["time"]), "hybrid δ + event time"
+        out[(p, target)] = (f"{lab}, {src}", t)
+    return out
+
+
+def summary(folder, prod, target=0.01):
+    P = json.load(open(os.path.join(folder, f"paths_{prod}.json"))); names, G = P["names"], P["greek"]
+    K = len(names); rot = P.get("rotation_time_option_B", 0.0); tg = [target * abs(g) for g in G]
+    out = dict(prod=prod, K=K)
+    corr = {k: v for k, v in P["rows"].items() if not k.startswith("hybrid") and "option A" not in k}
+    mc = [v for k, v in corr.items() if k.endswith("+ MC")][0]; sb = [v for k, v in corr.items() if k.endswith("+ Sobol")][0]
+    out["corr_mc"] = max(t_unbiased(mc, i, tg[i])[1] for i in range(K))
+    out["corr_sobol"] = max(t_unbiased(sb, i, tg[i])[1] for i in range(K)) + rot
+    S = load_smoothing(folder, prod, G, rot)
     def smooth_all(rows):
         """all Greeks: one eps for all (one run), or the best eps per Greek (one run per distinct eps): the cheaper"""
         if not rows:
@@ -157,7 +195,8 @@ def markdown(folder, picks=None):
 if __name__ == "__main__":
     folder = sys.argv[1]
     if len(sys.argv) > 2 and sys.argv[2] == "markdown":
-        print(markdown(folder))
+        race_dir = sys.argv[3] if len(sys.argv) > 3 else None          # results/race: the column of the automatic selection
+        print(markdown(folder, race_picks(folder, race_dir) if race_dir else None))
     else:
         target = float(sys.argv[2]) if len(sys.argv) > 2 else 0.01
         rows = [summary(folder, p, target) for p in NAME if os.path.exists(os.path.join(folder, f"paths_{p}.json"))]
