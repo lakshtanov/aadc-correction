@@ -1,7 +1,7 @@
 {
  "note": "Choice of AutoHybridDriver(target='continuous') with the code of this branch (tail check, tail_min = 2.3, 4096 pilot paths). The runs timer_paths_xi0.5_N*.json were made before the tail check was added: their rows 'auto, target continuous' are stale and are not used; with the current code the hybrid falls back to delta there, and its rows are bitwise the 'delta (grid)' rows (checked at N = 2^10, 2^11, MC and Sobol).",
  "xi0.3_N52":  {"choice": "event-time term, 2nd order (1-D quadrature) + delta", "hill": 2.666},
- "xi0.3_N208": {"choice": "delta (fallback)", "hill": 2.265},
+ "xi0.3_N208": {"choice": "delta (fallback)", "hill": 2.2649},
  "xi0.5_N52":  {"choice": "delta (fallback)", "hill": 1.578},
  "xi0.5_N208": {"choice": "delta (fallback)", "hill": 1.262}
 }

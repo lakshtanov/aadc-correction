@@ -33,7 +33,8 @@ Reading it:
   call (measured: 10 Python threads calling AADC on 512 rows run only 2.2× faster than one). The same holds for the
   event-time correction (its δ part) and for GVA-local (0.7 cores on B5).
 - **The first B1 measurement (2.8 cores) was a cold run**; repeated runs give 4.7–6.6.
-- No configuration used more than 10 cores (maximum measured: 10.0).
+- The nominal budget is 10 AADC threads; measured use stays at or slightly above it (event-time correction on B4:
+  10.1–10.5 cores, its nested thread pool).
 
 ## 2. Batched driver for many switches and few paths
 
@@ -51,7 +52,8 @@ timer). Measured (wall time of one estimate; old = independent jobs, as before):
 | B5, 4096 paths | **48.8 s** | 244 s |
 | B6, 64 paths | 93.1 s | **37.5 s** |
 | B6, 256 paths | **107 s** | 118 s |
-| B1, B2, B4 (1K and 16K paths) | within the noise of the shared machine | |
+| B4 (2K / 16K paths) | **1.21 s / 4.84 s** | 2.09 s / 6.97 s |
+| B1, B2 (1K and 16K paths) | within the noise of the shared machine | |
 
 Hence the rule (≥ 500 switches and ≤ 1024 paths): only B5 at small N uses the batched mode; the event-time correction
 of Kovalov–Naumann on B5 uses it too (its δ part is this driver); GVA-integral keeps the old mode (slower batched).

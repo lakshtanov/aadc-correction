@@ -24,7 +24,7 @@ exact for the requested target and cheapest. The decision uses pilot paths only;
 **Target `"continuous"`: the derivative with a continuous event time**, for a long chain with a declared `event_time.AccumulatorEvent`.
 - the hybrid ([hybrid.md](hybrid.md)): the event-time correction of Kovalov & Naumann, second order with the 1-D quadrature generator, one term per event instead of one root per step, with the δ-correction on all other discontinuities.
 
-For a fixed-threshold accumulator on a discrete schedule the two targets differ by $`\approx c/\sqrt N`$ (timer, $`\xi=0.5`$: about 6% at daily steps). The target is a modelling decision:
+For a fixed-threshold accumulator on a discrete schedule the two targets differ by $`\approx c/\sqrt N`$ (measured on the timer: ∂V/∂v0 differs by 3% (ξ = 0.3) and 12% (ξ = 0.5) at 52 steps, by 1.3% and 0.7% at 208 steps — at ξ = 0.5 not like $`c/\sqrt N`$, and its event-time reference has a Hill index below 2). The target is a modelling decision:
 - a default is continuous by nature;
 - a contractual observation schedule is discrete.
 
@@ -39,17 +39,17 @@ At a decreasing crossing both $`\Delta_rF`$ and $`\partial_u g`$ change sign. Wi
 
 ## Where each method wins (measured)
 
-Paths and time per estimate to an RMSE of 1% of the Greek (wall clock, at most 10 cores; Sobol option B, its one-off pilot after the "/"; full tables: [accuracy_tables.md](accuracy_tables.md)):
+Paths and time per estimate to an RMSE of 1% of the Greek (wall clock, a budget of 10 AADC threads; Sobol option B, its one-off pilot after the "/"; full tables: [accuracy_tables.md](accuracy_tables.md)):
 
 | benchmark | Greek | hybrid chooses | its cost | the alternatives |
 |---|---|---|---|---|
-| B1 down-and-out (GBM) | ∂V/∂σ | δ (dated) | 8K (0.72 s / 0.81 s) | smoothing 1M (0.54 s + ε calibration 3.7 s); GVA-integral 32K (3.8 s) |
+| B1 down-and-out (GBM) | ∂V/∂σ | δ (dated) | 8K (0.72 s / 0.81 s) | smoothing 1M (0.54 s + ε calibration 3.7 s); GVA-integral 32K (3.9 s) |
 | B2 Phoenix (Heston) | ∂V/∂S1 | δ (cascades) | 16K (1.3 s / 1.4 s) | smoothing 512K (0.19 s + ε 1.3 s); GVA-integral unreachable |
-| B4 credit autocall | ∂V/∂λ0 | coin + δ | 2K (1.2 s / 4.3 s) | event time 2nd order 4K (3.3 s); smoothing ≈70M |
-| B5 LGM range accrual | ∂V/∂λ0 | coin + δ | ≤256 (6.9 s / 55 s) | event time 2nd order ≤256 (7.5 s); smoothing ≈23M |
+| B4 credit autocall | ∂V/∂λ0 | coin + δ | 2K (1.2 s / 4.3 s) | hybrid δ + event time 2nd order 4K (6.6 s with its pilot); smoothing ≈70M |
+| B5 LGM range accrual | ∂V/∂λ0 | coin + δ | ≤256 (6.9 s / 55 s) | hybrid δ + event time 2nd order ≤256 (57.5 s with its pilot); smoothing ≈23M |
 | B6 CVA with a CSA | ∂V/∂σ | CRN bump, step per Greek (multi-root: 207 switches) | 128K (2.4 s) MC, 32K (0.78 s) Sobol; setup 22 s | δ all crossings ≈73K (≈3.9 h) MC; smoothing (oracle ε) 128K (0.69 s), but 0.5% not reached by 256K; δ one root per pair: biased, 4–14 s.e. off the bump |
 | timer, ξ = 0.3, 52 steps (continuous) | ∂V/∂v0 | event time, 2nd order (Hill index 2.67) | ≈660K (≈10 s) MC, ≈164K (≈2.8 s) Sobol | δ for the grid target ≈773K (≈189 s) MC |
-| timer, ξ = 0.3, 208 steps (continuous) | ∂V/∂v0 | δ — fallback, Hill index 2.26 < 2.3 | ≈993K (≈61 min) MC, ≈30K (≈121 s) Sobol, grid target | event time would have taken ≈855K (≈58 s) MC: the fallback is conservative here |
+| timer, ξ = 0.3, 208 steps (continuous) | ∂V/∂v0 | δ — fallback, Hill index 2.26 < 2.3 (2.2649) | ≈993K (≈61 min) MC, ≈30K (≈121 s) Sobol, grid target | event time would have taken ≈855K (≈58 s) MC: the fallback is conservative here |
 | timer, ξ = 0.5 (continuous) | ∂V/∂v0 | δ — fallback, Hill index 1.58 / 1.26 | grid target: ≈5.9M MC / ≈209K Sobol (52 steps) | event-time variance not finite by the index; its extrapolated rows are optimistic |
 
 Known limits:
@@ -74,7 +74,7 @@ method on calibration paths and picks the fastest forecast for the requested acc
 1. Candidates: the δ-correction; smoothing on a grid of ε (one ε, or the best ε per Greek); the CRN bump on a grid of
    steps (the best step per Greek; at most 4 Greeks); the hybrid δ + event time where the product declares an event —
    each with MC and with Sobol (option B, its pilot included).
-2. Calibration: each candidate on 8 MC batches and 8 Sobol scramblings of two sizes, the batch size chosen for about 5 s
+2. Calibration: each candidate on 8 MC batches and 32 Sobol scramblings of two sizes, the batch size chosen for about 5 s
    per candidate (time per call = fixed + per path, from two probe sizes).
 3. Bias: the paired difference with the referee on the **same Sobol points**; the referee — the unbiased δ-correction —
    is run until its standard error is a third of the target (or 30 budgets); bias$`^2`$ estimated as
@@ -84,9 +84,11 @@ method on calibration paths and picks the fastest forecast for the requested acc
    standard deviations (MC: $`N^{-1/2}`$; Sobol: the measured rate, between $`N^{-1/2}`$ and $`N^{-1}`$); time = time per path ×
    the largest N (one run gives all Greeks), summed over the Greeks for the bump.
 
-Measured (1% on all Greeks; the time of the pick from the tables, the best method in brackets): B1 smoothing 0.54 s
-(bump 0.43 s); B2 smoothing 1.5 s (= best); B3 δ-correction 6.4 s (smoothing 0.69 s); B4 δ-correction 20 s (= best);
-B5 δ-correction with Sobol 55 s (fixed-step bump 4.6 s, step bias not counted); B6 bump 2.4 s (smoothing 0.72 s).
-Calibration: 40–470 s per benchmark — the race pays when its choice is reused (the same product priced daily, nearby
-parameters). Where it misses, its forecast of the δ-correction with Sobol is the weak part (the convergence rate of
-Sobol measured on few points). Raw outputs: `results/race/`.
+Measured (1% on all Greeks, 32 Sobol scramblings; the measured time of the pick, the fastest method in brackets):
+B1 bump with Sobol (forecast 0.22 s; no measured Sobol bump; fixed-step MC bump 0.43 s); B2 δ-correction 16.3 s
+(smoothing 1.5 s); B3 smoothing 1.4 s (smoothing with another ε, 0.69 s); B4 δ + coin 20.4 s (= the fastest); B5 δ +
+coin 55 s (fixed-step bump 4.6 s, its step bias not counted — the race measures it at up to ~100% on ∂V/∂λ0); B6 bump
+1.8 s (smoothing 1.4 s). Calibration: 2–25 min per benchmark. Forecasts are 3–17× above the measured times; with 8
+scramblings (an earlier run) the picks on B2 and B3 were different. The race reliably excludes methods that cannot
+reach the target (smoothing on B4, the δ-correction on B6) but does not rank methods whose forecasts are close.
+Raw outputs: `results/race/`.

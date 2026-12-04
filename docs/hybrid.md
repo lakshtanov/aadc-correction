@@ -23,7 +23,7 @@ Generators of the payment (`event_time.EventTimeDriver(generator=...)`):
 
 **Target.** The event-time term is the derivative with a **continuous** event time; the δ-correction is the derivative
 of the **grid** model (the event checked at grid points). On a discrete schedule the two differ by $`\approx c/\sqrt N`$
-(timer option, $`\xi=0.5`$: about 6% at daily steps): the target is a modelling decision ([methodology](methodology.md#two-targets)).
+(measured on the timer: ∂V/∂v0 differs by 3% (ξ = 0.3) and 12% (ξ = 0.5) at 52 steps, by 1.3% and 0.7% at 208 steps — at ξ = 0.5 not like $`c/\sqrt N`$, and its event-time reference has a Hill index below 2): the target is a modelling decision ([methodology](methodology.md#two-targets)).
 
 **Tails.** The term carries $`1/a`$; for a CIR-type rate the tail index is $`1+\nu`$, $`\nu=2\kappa\theta/\xi^2`$: infinite
 variance for $`\nu<1`$. The driver reports the Hill index of the term on pilot paths.
@@ -38,7 +38,7 @@ Time per estimate to reach an RMSE of 1% / 0.5% on all Greeks (full tables: [acc
 |---|---|---|---|
 | B4 credit autocallable (default by intensity) | 37 s (2nd order, quadrature, Sobol) / not reached at 0.5% | **20 s / 1 min** | smoothing not reached; bump 2 min |
 | B5 range accrual with a default | 52 s (2nd order, MC) / 57 s (1st order, Sobol) | 33 s / 55 s | bump **4.6 s** at 1%, **18 s** at 0.5% |
-| timer option, ξ = 0.3, 52 steps, continuous target, ∂V/∂v0 | **≈10 s** (MC) / ≈2.8 s (Sobol) | grid target: ≈189 s (MC) | — |
+| timer option, ξ = 0.3, 52 steps, continuous target, ∂V/∂v0 | ≈10 s (MC) / **≈2.8 s** (Sobol) | grid target: ≈189 s (MC) | — |
 
 - Where the default is an exponential threshold (B4, B5) the exact integration over the coin of the δ-correction is
   cheaper than the event-time term (Sobol times include the one-off pilot of the rotation for both: B5 50 s).
