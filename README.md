@@ -171,11 +171,11 @@ picks for 1%, and the measured time of that choice.
 
 | benchmark (Greeks) | accuracy | δ-correction (+ coin on B4, B5) | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** | automatic selection |
 |---|---|---|---|---|---|---|---|---|
-| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | n/a | 0.54 s (Sobol) | 3.9 s (GVA-integral, Sobol) | **0.43 s (MC)†** | **bump** | smoothing ε=0.1, Sobol: 0.54 s |
+| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | n/a | 0.54 s (Sobol) | 3.9 s (GVA-integral, Sobol) | **0.43 s (MC)†** | **bump** | CRN bump (race forecast; no measured Sobol bump), Sobol: 0.22 s |
 |  | 0.5% | **1.3 s (Sobol)** | n/a | 4.1 s (Sobol) | 15.4 s (GVA-integral, Sobol) | 1.7 s (MC)† | **δ-correction** |  |
-| B2 Phoenix (Heston) (4) | 1% | 16.3 s (Sobol) | n/a | **1.5 s (Sobol)** | 91.2 s (GVA-local, Sobol) | 16.2 s (MC)† | **smoothing** | smoothing, ε per Greek, MC: 1.9 s |
+| B2 Phoenix (Heston) (4) | 1% | 16.3 s (Sobol) | n/a | **1.5 s (Sobol)** | 91.2 s (GVA-local, Sobol) | 16.2 s (MC)† | **smoothing** | δ-correction, Sobol: 16.3 s |
 |  | 0.5% | 100.9 s (Sobol) | n/a | **16.3 s (Sobol)** | 401.4 s (GVA-local, Sobol) | 64.6 s (MC)† | **smoothing** |  |
-| B3 barrier (GBM + Hull–White) (4) | 1% | 6.4 s (Sobol) | n/a | **0.69 s (Sobol)** | 10.2 s (GVA-integral, Sobol) | 10.9 s (MC)† | **smoothing** | δ-correction, Sobol: 6.4 s |
+| B3 barrier (GBM + Hull–White) (4) | 1% | 6.4 s (Sobol) | n/a | **0.69 s (Sobol)** | 10.2 s (GVA-integral, Sobol) | 10.9 s (MC)† | **smoothing** | smoothing ε=0.1, MC: 1.4 s |
 |  | 0.5% | 13.6 s (Sobol) | n/a | **2.8 s (Sobol)** | 53.8 s (GVA-local, Sobol) | 43.8 s (MC)† | **smoothing** |  |
 | B4 credit autocallable (3) | 1% | **20.4 s (δ + coin, Sobol)** | 28.4 s (2nd order (quadrature), Sobol) | not reached | not reached | 94.6 s (MC)† | **δ + coin** | δ + coin, Sobol: 20.4 s |
 |  | 0.5% | **76.6 s (δ + coin, Sobol)** | not reached | not reached | not reached | 378.2 s (MC)† | **δ + coin** |  |
@@ -194,13 +194,13 @@ to ~100% on ∂V/∂λ0 for small steps.
   at 0.5%. The hybrid δ + event time applies where an accumulator crosses a threshold (B4, B5, the timer); on B4 and
   B5 the δ-correction with the coin is cheaper, on the timer the hybrid is the method ([docs/hybrid.md](docs/hybrid.md)).
 - **The automatic selection (race)** measures every applicable method on calibration paths, with the δ-correction as
-  the unbiased referee for the bias of smoothing and of the bump, and picks the fastest forecast. Its pick is within
-  1.3× of the fastest on B1, B2, B4 and B6; 9× slower on B3 (it underestimates the cost of the δ-correction with Sobol
-  there); on B5 it picks the δ-correction with Sobol (55 s), 12× slower than the fixed-step bump of the table — whose
-  step bias the table does not count and the race does (its forecast for the bump: 58 s). Its calibration costs
-  40–470 s: it pays when it is reused (the same product priced daily). The race results were produced with 8 Sobol
-  scramblings (commit df9e93c); the current `race.py` uses 32 (8 underestimate the spread of Sobol), results pending.
-  Details: [docs/auto_select.md](docs/auto_select.md), raw outputs `results/race/`.
+  the unbiased referee for the bias of smoothing and of the bump, and picks the fastest forecast (`race.py`, 32 Sobol
+  scramblings). Its pick is the fastest on B4, within 1.3× on B6 and 2× on B3; on B2 it picks the δ-correction, 11×
+  slower than smoothing (their forecasts differ by 7%, their measured times by 10×); on B1 and B5 it picks a bump with
+  its step bias counted, which the table's fixed-step bump does not count. Its forecasts are 3–17× above the measured
+  times, and with 8 Sobol scramblings it picked differently on B2 and B3: it reliably rules out methods that cannot
+  work (smoothing on B4, the δ-correction on B6), but does not rank close methods reliably. Its calibration costs
+  2–25 min: it pays only when reused. Details: [docs/auto_select.md](docs/auto_select.md), raw outputs `results/race/`.
 - Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour); the bump of B1–B5 has a fixed
   step whose bias is not counted (B6: steps tuned per Greek, bias counted). Timer option:
   [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script:

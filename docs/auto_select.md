@@ -84,9 +84,11 @@ method on calibration paths and picks the fastest forecast for the requested acc
    standard deviations (MC: $`N^{-1/2}`$; Sobol: the measured rate, between $`N^{-1/2}`$ and $`N^{-1}`$); time = time per path ×
    the largest N (one run gives all Greeks), summed over the Greeks for the bump.
 
-Measured (1% on all Greeks; the time of the pick from the tables, the best method in brackets): B1 smoothing 0.54 s
-(bump 0.43 s); B2 smoothing 1.5 s (= best); B3 δ-correction 6.4 s (smoothing 0.69 s); B4 δ-correction 20 s (= best);
-B5 δ-correction with Sobol 55 s (fixed-step bump 4.6 s, step bias not counted); B6 bump 2.4 s (smoothing 0.72 s).
-Calibration: 40–470 s per benchmark — the race pays when its choice is reused (the same product priced daily, nearby
-parameters). Where it misses, its forecast of the δ-correction with Sobol is the weak part (the convergence rate of
-Sobol measured on few points). Raw outputs: `results/race/`.
+Measured (1% on all Greeks, 32 Sobol scramblings; the measured time of the pick, the fastest method in brackets):
+B1 bump with Sobol (forecast 0.22 s; no measured Sobol bump; fixed-step MC bump 0.43 s); B2 δ-correction 16.3 s
+(smoothing 1.5 s); B3 smoothing 1.4 s (smoothing with another ε, 0.69 s); B4 δ + coin 20.4 s (= the fastest); B5 δ +
+coin 55 s (fixed-step bump 4.6 s, its step bias not counted — the race measures it at up to ~100% on ∂V/∂λ0); B6 bump
+1.8 s (smoothing 1.4 s). Calibration: 2–25 min per benchmark. Forecasts are 3–17× above the measured times; with 8
+scramblings (an earlier run) the picks on B2 and B3 were different. The race reliably excludes methods that cannot
+reach the target (smoothing on B4, the δ-correction on B6) but does not rank methods whose forecasts are close.
+Raw outputs: `results/race/`.
