@@ -29,7 +29,7 @@ class Candidate:
         self.name, self.est, self.biased, self.setup, self.per_greek = name, est, biased, setup, per_greek
 
 
-def race(cands, d, K, target_rel=0.01, B=8, budget=10.0, sobol_Q=None, sobol_pilot=0.0, seed=20261204, referee=None,
+def race(cands, d, K, target_rel=0.01, B=8, Bs=32, budget=10.0, sobol_Q=None, sobol_pilot=0.0, seed=20261204, referee=None,
          log=print):
     """cands: list of Candidate; d inputs per path; K Greeks. sobol_Q: rotation (d, d) for the Sobol variants or None.
     referee: name of the unbiased candidate (default 'delta'). Returns (best, table)."""
@@ -50,7 +50,7 @@ def race(cands, d, K, target_rel=0.01, B=8, budget=10.0, sobol_Q=None, sobol_pil
         else:                                                     # time = fixed cost per call + per path
             t0 = time.perf_counter(); _quiet(c.est, mc(64, 98)); t64 = time.perf_counter() - t0
             c.tpp = max((t64 - t8) / 56, t64 / 64 * 0.05); c.t0 = max(t8 - 8 * c.tpp, 0.0)
-        mult = B * (1 + (5 if sobol_Q is not None else 0)); bud = budget * (3 if c.name == (referee or "delta") else 1)
+        mult = B + (5 * Bs if sobol_Q is not None else 0); bud = budget * (3 if c.name == (referee or "delta") else 1)
         if c.tpp * 32 * mult > 10 * bud:
             table.append(dict(method=c.name, source="-", time=float("inf"), t_path=c.tpp, calib=0.0, setup=c.setup,
                               note=f"too expensive to calibrate ({c.tpp:.3g} s per path)"))
@@ -65,9 +65,9 @@ def race(cands, d, K, target_rel=0.01, B=8, budget=10.0, sobol_Q=None, sobol_pil
         c.t_mc = (time.perf_counter() - t0) / (B * c.n)
         if sobol_Q is not None:
             t0 = time.perf_counter()
-            c.s1 = np.array([_quiet(c.est, sb(c.n, r)) for r in range(B)])
-            c.s2 = np.array([_quiet(c.est, sb(4 * c.n, r)) for r in range(B)])
-            c.t_sb = (time.perf_counter() - t0) / (5 * B * c.n)
+            c.s1 = np.array([_quiet(c.est, sb(c.n, r)) for r in range(Bs)])      # Sobol: Bs scramblings (heavy tails:
+            c.s2 = np.array([_quiet(c.est, sb(4 * c.n, r)) for r in range(Bs)])  # 8 underestimate the std ~2x)
+            c.t_sb = (time.perf_counter() - t0) / (5 * Bs * c.n)
         c.calib = time.perf_counter() - t_start
     ref = next((c for c in cands if c.name == (referee or "delta")), None)
     G = ref.mc.mean(0) if ref is not None else np.median([c.mc.mean(0) for c in cands], axis=0)
@@ -77,28 +77,28 @@ def race(cands, d, K, target_rel=0.01, B=8, budget=10.0, sobol_Q=None, sobol_pil
     if ref is not None and sobol_Q is not None:
         n, t_spent, hist = 4 * ref.n, 0.0, []
         while True:
-            t0 = time.perf_counter(); RV = np.array([_quiet(ref.est, sb(n, r)) for r in range(B)]); dt_ = time.perf_counter() - t0; t_spent += dt_
-            hist.append((n, RV.std(0, ddof=1), dt_ / (B * n)))
+            t0 = time.perf_counter(); RV = np.array([_quiet(ref.est, sb(n, r)) for r in range(Bs)]); dt_ = time.perf_counter() - t0; t_spent += dt_
+            hist.append((n, RV.std(0, ddof=1), dt_ / (Bs * n)))
             G = RV.mean(0); tgt = target_rel * np.abs(G)
-            if np.all(RV.std(0, ddof=1) / math.sqrt(B) <= tgt / 3) or t_spent > 30 * budget or n >= 1 << 17:
+            if np.all(RV.std(0, ddof=1) / math.sqrt(Bs) <= tgt / 3) or t_spent > 30 * budget or n >= 1 << 17:
                 break
             n *= 2
         ref.calib += t_spent; ref_pts, ref_vals = n, RV; ref.hist = hist
         log(f"  referee {ref.name}: Sobol {n} points x {B} scramblings, s.e./|G| " +
-            " ".join(f"{x:.2%}" for x in RV.std(0, ddof=1) / math.sqrt(B) / np.abs(G)) + f" ({t_spent:.1f} s)")
+            " ".join(f"{x:.2%}" for x in RV.std(0, ddof=1) / math.sqrt(Bs) / np.abs(G)) + f" ({t_spent:.1f} s)")
     for c in cands:
         if c.biased and ref is not None:
             # paired with the referee: the same B batches of ref.n paths (cheap for smoothing and the bump)
             t0 = time.perf_counter()
             if ref_pts is not None:                                    # the same Sobol points as the referee
-                CV = np.array([_quiet(c.est, sb(ref_pts, r)) for r in range(B)]); D = CV - ref_vals
+                CV = np.array([_quiet(c.est, sb(ref_pts, r)) for r in range(Bs)]); D = CV - ref_vals
                 if ref_pts > 4 * c.n:                                  # its Sobol rate from 4n to the referee's points
                     c.hist = [(4 * c.n, c.s2.std(0, ddof=1), c.t_sb), (ref_pts, CV.std(0, ddof=1), c.t_sb)]
             else:
                 pm = c.mc if c.n == ref.n else np.array([_quiet(c.est, mc(ref.n, b)) for b in range(B)])
                 D = pm - ref.mc
             c.calib += time.perf_counter() - t0
-            m_, se_ = D.mean(0), D.std(0, ddof=1) / math.sqrt(B)
+            m_, se_ = D.mean(0), D.std(0, ddof=1) / math.sqrt(len(D))
             bias = np.sqrt(np.maximum(m_ ** 2 - se_ ** 2, 0.0))       # unbiased estimate of bias^2 (noise removed)
         else:
             bias = np.zeros(K)
