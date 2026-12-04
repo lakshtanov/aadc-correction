@@ -1,68 +1,49 @@
-# The hybrid driver: the method chosen per family of discontinuities
+# The hybrid: δ-correction + the event time of Kovalov & Naumann
 
-`auto_hybrid.AutoHybridDriver` looks at the tape and chooses, for each family of discontinuities, the method that is
-exact for the requested target and cheapest. The decision uses pilot paths only; the pricing code is not marked up
-(except for declaring an event if the continuous event time is wanted).
+One estimator that combines two techniques, each where it is exact and cheap:
 
-## Families (detected on the tape)
+- **event time** (Kovalov & Naumann) for an event "an accumulator $`A_t=\int_0^ta_s\,ds`$ crosses a threshold" over many
+  steps — a default by intensity, the variance budget of a timer option. The pathwise derivative misses the motion of
+  the event time $`\tau`$; on the grid, with $`A`$ linear inside the step,
 
-| family | signature on pilot paths | examples |
-|---|---|---|
-| **coin** | an input normal that only selects the branch of its comparisons (`coins.py`) | default by intensity: $`E=-\log\Phi(-z_E)`$ |
-| **chain** | comparisons $`g_1\le g_2\le\dots\le g_N`$ on every pilot path: an accumulator against one threshold, one per step | variance budget of a timer option; default by intensity |
-| **multi-root** | $`u\mapsto g(z+uv)`$ crosses zero more than once | margin calls of a CSA |
-| **cascade** | crossing $`g_i`$ makes other $`g_j`$ jump | alive flags of an autocall; collateral |
-| **dated** | one crossing per line | barriers, coupons and autocalls on dates |
+  ```math
+  \partial_\theta\tau=-\frac{\partial_\theta A_{k-1}+(\tau-t_{k-1})\,\partial_\theta a_{k-1}}{a_{k-1}},
+  ```
 
-## Methods
+  and the value paid at the event changes by $`\partial_\theta\tau`$ times the generator of the payment: one term per
+  event instead of one root per step;
+- **δ-correction** for every other discontinuity (dated barriers, coupons, autocalls): the boundary term of
+  [the correction](correction_details.md) on each switch.
 
-**Target `"discrete"`: the derivative of the grid model**, as observed contractually on dates.
-- **coin** — exact integration over the coin: closed-form root and weight, no root finding ([README, coins](../README.md)).
-- **multi-root** — δ-correction over every crossing of the line: a partition of unity along the line, one crossing per piece, and the **signed** $`\partial_u g`$ in the weight.
-- **cascade, dated, short chain** — δ-correction, one root per (path, switch); cascades are accepted as part of the jump.
+Generators of the payment (`event_time.EventTimeDriver(generator=...)`):
+- 1st order, `"drift"` — the surrogate of Kovalov & Naumann (drift only);
+- 2nd order with the Itô term: `"stein"` (Stein's identity), `"quadrature"` (Gauss–Hermite over the step normals),
+  `"quadrature1d"` (a 1-D quadrature along the mean gradient of the payment; exact when the payment depends on the step
+  normals through one direction).
 
-**Target `"continuous"`: the derivative with a continuous event time**, for a long chain with a declared `event_time.AccumulatorEvent`.
-- The event-time correction of Kovalov & Naumann, second order with the 1-D quadrature generator: one term per event instead of one root per step ([comparison](comparison_kovalov_naumann.md)).
-- δ-correction on all other discontinuities.
+**Target.** The event-time term is the derivative with a **continuous** event time; the δ-correction is the derivative
+of the **grid** model (the event checked at grid points). On a discrete schedule the two differ by $`\approx c/\sqrt N`$
+(timer option, $`\xi=0.5`$: about 6% at daily steps): the target is a modelling decision ([methodology](methodology.md#two-targets)).
 
-For a fixed-threshold accumulator on a discrete schedule the two targets differ by $`\approx c/\sqrt N`$ (timer, $`\xi=0.5`$: about 6% at daily steps). The target is a modelling decision:
-- a default is continuous by nature;
-- a contractual observation schedule is discrete.
+**Tails.** The term carries $`1/a`$; for a CIR-type rate the tail index is $`1+\nu`$, $`\nu=2\kappa\theta/\xi^2`$: infinite
+variance for $`\nu<1`$. The driver reports the Hill index of the term on pilot paths.
 
-**Formula of the δ-term with several crossings.** For a.e. $`w`$, the crossings $`u^*_r`$ of the line with $`\partial_u g\neq0`$ contribute
+Implementation: `event_time.py` (`EventTimeDriver`, `AccumulatorEvent`; the δ part is `CorrectionDriverVec2`).
 
-```math
-\sum_r \Delta_r F\,\frac{\varphi(u^*_r)}{\partial_u g(Z^*_r)}\,\frac{\partial g}{\partial\theta}\Big|_{Z^*_r},\qquad
-\Delta_r F=\lim_{\varepsilon\downarrow0}\big[F(Z^*_r+\varepsilon v)-F(Z^*_r-\varepsilon v)\big].
-```
+## Where it wins (measured)
 
-At a decreasing crossing both $`\Delta_rF`$ and $`\partial_u g`$ change sign. With $`|\partial_u g|`$ such crossings would be subtracted. Exact check, $`F=\mathbb 1\{1+\theta+0.5z_1-z_1^2>0\}`$: all crossings give 0.22787 ± 0.00016 against the exact 0.22789.
+Time per estimate to reach an RMSE of 1% / 0.5% on all Greeks (full tables: [accuracy_tables.md](accuracy_tables.md)):
 
-## Where each method wins (measured)
+| benchmark | hybrid (best variant) | δ-correction | other methods |
+|---|---|---|---|
+| B4 credit autocallable (default by intensity) | 37 s (2nd order, quadrature, Sobol) / not reached at 0.5% | **20 s / 1 min** | smoothing not reached; bump 2 min |
+| B5 range accrual with a default | 52 s (2nd order, MC) / 57 s (1st order, Sobol) | 33 s / 55 s | bump **4.6 s** at 1%, **18 s** at 0.5% |
+| timer option, ξ = 0.3, 52 steps, continuous target, ∂V/∂v0 | **≈10 s** (MC) / ≈2.8 s (Sobol) | grid target: ≈189 s (MC) | — |
 
-Paths and time per estimate to an RMSE of 1% of the Greek (wall clock, at most 10 cores; Sobol option B, its one-off pilot after the "/"; full tables: [accuracy_tables.md](accuracy_tables.md)):
+- Where the default is an exponential threshold (B4, B5) the exact integration over the coin of the δ-correction is
+  cheaper than the event-time term (Sobol times include the one-off pilot of the rotation for both: B5 50 s).
+- With a fixed threshold and many steps (timer) one event term replaces one root per step: the hybrid is the method.
+- The first-order (drift) term is biased when the payment at the event is curved in the step's noise (B4 ∂V/∂λ0:
+  −1.37%); the second order removes it.
 
-| benchmark | Greek | hybrid chooses | its cost | the alternatives |
-|---|---|---|---|---|
-| B1 down-and-out (GBM) | ∂V/∂σ | δ (dated) | 8K (0.72 s / 0.81 s) | smoothing 1M (0.54 s + ε calibration 3.7 s); GVA-integral 32K (3.8 s) |
-| B2 Phoenix (Heston) | ∂V/∂S1 | δ (cascades) | 16K (1.3 s / 1.4 s) | smoothing 512K (0.19 s + ε 1.3 s); GVA-integral unreachable |
-| B4 credit autocall | ∂V/∂λ0 | coin + δ | 2K (1.2 s / 4.3 s) | event time 2nd order 4K (3.3 s); smoothing ≈70M |
-| B5 LGM range accrual | ∂V/∂λ0 | coin + δ | ≤256 (6.9 s / 55 s) | event time 2nd order ≤256 (7.5 s); smoothing ≈23M |
-| B6 CVA with a CSA | ∂V/∂σ | CRN bump, step per Greek (multi-root: 207 switches) | 128K (2.4 s) MC, 32K (0.78 s) Sobol; setup 22 s | δ all crossings ≈73K (≈3.9 h) MC; smoothing (oracle ε) 128K (0.69 s), but 0.5% not reached by 256K; δ one root per pair: biased, 4–14 s.e. off the bump |
-| timer, ξ = 0.3, 52 steps (continuous) | ∂V/∂v0 | event time, 2nd order (Hill index 2.67) | ≈660K (≈10 s) MC, ≈164K (≈2.8 s) Sobol | δ for the grid target ≈773K (≈189 s) MC |
-| timer, ξ = 0.3, 208 steps (continuous) | ∂V/∂v0 | δ — fallback, Hill index 2.26 < 2.3 | ≈993K (≈61 min) MC, ≈30K (≈121 s) Sobol, grid target | event time would have taken ≈855K (≈58 s) MC: the fallback is conservative here |
-| timer, ξ = 0.5 (continuous) | ∂V/∂v0 | δ — fallback, Hill index 1.58 / 1.26 | grid target: ≈5.9M MC / ≈209K Sobol (52 steps) | event-time variance not finite by the index; its extrapolated rows are optimistic |
-
-Known limits:
-- **Sobol gains little where the corrected estimator still jumps along the path:**
-  - B2: the autocall jump, "100 now" against the whole future;
-  - B6: cascades of the collateral.
-- **The event-time term has heavy tails** (index $`1+\nu`$) for a CIR-type rate with $`\nu=2\kappa\theta/\xi^2<1`$. The driver measures the Hill index on 4096 pilot paths and below 2.3 falls back to δ for that event (the grid-model Greek), and says so. The threshold was fixed before the runs; at ξ = 0.3 with 208 steps (index 2.26) it turned out conservative.
-- **The calibration of the smoothing is noisy where the bias is small.** On B6 it estimated ~114 s to 1% for the best ε against ~2.6 s for the bump, while smoothing with the oracle ε needs 0.7 s at 1%; the choice of the bump is still the safe one at 0.5%, where smoothing is not reached.
-
-## Reproduce
-
-```
-OPENBLAS_NUM_THREADS=1 OUT_DIR=<folder> python benchmarks/bench_hybrid_check.py   # families, choice, bitwise check
-```
-Outputs: `results/hybrid/`. The full commands of every table (B1–B6, timer): [accuracy_tables.md](accuracy_tables.md).
+Comparison with Naumann's GVA and the mathematics of all variants: [comparison_kovalov_naumann.md](comparison_kovalov_naumann.md).

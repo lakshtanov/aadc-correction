@@ -60,12 +60,14 @@ def summary(folder, prod, target=0.01):
     out["smooth_mc"] = max(t_biased(S["smoothing + MC"], i, tg[i], G)[1] for i in range(K)) if S["smoothing + MC"] else None
     out["smooth_sobol"] = max(t_biased(S["smoothing + Sobol"], i, tg[i], G)[1] for i in range(K)) if S["smoothing + Sobol"] else None
     KN = M.kn_groups(folder, prod, G) if glob.glob(os.path.join(folder, f"kn_{prod}*.json")) else {}
-    best = (None, INF)
-    for lab, rows in KN.items():
-        t = max(t_biased(rows, i, tg[i], G)[1] for i in range(K))
-        if t < best[1]:
-            best = (lab, t)
-    out["kn"] = best if KN else None
+    for key, pick in (("hybrid", lambda lab: lab.startswith("hybrid")), ("gva", lambda lab: lab.startswith("GVA"))):
+        best = (None, INF)
+        for lab, rows in KN.items():
+            if pick(lab):
+                t = max(t_biased(rows, i, tg[i], G)[1] for i in range(K))
+                if t < best[1]:
+                    best = (lab, t)
+        out[key] = best if any(pick(l) for l in KN) else None
     hyb_bump = (P.get("hybrid") or {}).get("choice", "").startswith("central bump")
     if not hyb_bump:                                   # B1-B5: per-Greek CRN bump
         b = P["bump"]; per = [(b["sd"][i] / tg[i]) ** 2 * b["time_per_path"][i] for i in range(K)]
@@ -82,8 +84,53 @@ def summary(folder, prod, target=0.01):
     return out
 
 
+NAME = {"b1": "B1 barrier (GBM)", "b2": "B2 Phoenix (Heston)", "b3": "B3 barrier (GBM + Hull–White)", "credit": "B4 credit autocallable",
+        "lgm": "B5 range accrual (LGM)", "cva_csa": "B6 CVA with a CSA"}
+
+
+def ft(t):
+    if t == INF:
+        return "not reached"
+    return f"{t:.2f} s" if t < 1 else f"{t:.1f} s" if t < 60 else f"{t / 60:.0f} min" if t < 3600 else f"{t / 3600:.1f} h"
+
+
+def markdown(folder, picks=None):
+    """the table 'which method is fastest' at 1% and 0.5%; picks: {product: (method, time)} of the automatic selection"""
+    short = lambda lab: (lab.replace("hybrid: δ + event time (Kovalov–Naumann), ", "").replace(" (Naumann)", "").replace(", axis", "")
+                         .replace(" + Sobol", ", Sobol").replace(" + MC", ", MC"))
+    L = ["| benchmark (Greeks) | accuracy | δ-correction | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** |"
+         + (" automatic selection |" if picks else ""), "|---" * (8 + bool(picks)) + "|"]
+    for p in NAME:
+        if not os.path.exists(os.path.join(folder, f"paths_{p}.json")):
+            continue
+        for tgt in (0.01, 0.005):
+            r = summary(folder, p, tgt)
+            cells = {"δ-correction": (min(r["corr_mc"], r["corr_sobol"]), "Sobol" if r["corr_sobol"] < r["corr_mc"] else "MC"),
+                     "smoothing": (min(r["smooth_mc"] or INF, r["smooth_sobol"] or INF), "Sobol" if (r["smooth_sobol"] or INF) < (r["smooth_mc"] or INF) else "MC"),
+                     "bump": (r["bump_all"], r.get("bump_src", "MC"))}
+            for key, nm in (("hybrid", "hybrid"), ("gva", "GVA")):
+                cells[nm] = (r[key][1], short(r[key][0] or "")) if r[key] else (None, "")
+            best = min((m for m in cells if cells[m][0] is not None), key=lambda m: cells[m][0])
+            def cell(m):
+                t, v = cells[m]
+                if t is None:
+                    return "n/a" if m == "hybrid" else "not run"
+                txt = ft(t) + ("" if t == INF else f" ({v})")
+                return f"**{txt}**" if m == best else txt
+            row = (f"| {NAME[p] + f' ({r[chr(75)]})' if tgt == 0.01 else ''} | {tgt:.1%} | {cell('δ-correction')} | {cell('hybrid')} | "
+                   f"{cell('smoothing')} | {cell('GVA')} | {cell('bump')} | **{best}** |")
+            if picks:
+                m, t = picks.get((p, tgt), ("", None))
+                row += f" {m}" + (f": {ft(t)}" if t is not None else "") + " |"
+            L.append(row.replace("1.0%", "1%"))
+    return "\n".join(L)
+
+
 if __name__ == "__main__":
     folder = sys.argv[1]
-    target = float(sys.argv[2]) if len(sys.argv) > 2 else 0.01
-    rows = [summary(folder, p, target) for p in ("b1", "b2", "b3", "credit", "lgm", "cva_csa") if os.path.exists(os.path.join(folder, f"paths_{p}.json"))]
-    json.dump(rows, sys.stdout, indent=1, default=str)
+    if len(sys.argv) > 2 and sys.argv[2] == "markdown":
+        print(markdown(folder))
+    else:
+        target = float(sys.argv[2]) if len(sys.argv) > 2 else 0.01
+        rows = [summary(folder, p, target) for p in NAME if os.path.exists(os.path.join(folder, f"paths_{p}.json"))]
+        json.dump(rows, sys.stdout, indent=1, default=str)

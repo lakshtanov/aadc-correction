@@ -80,7 +80,7 @@ for prod in PRODS:
             with contextlib.redirect_stdout(io.StringIO()): d.precompute_directions(t["thv"])
             drv_row(prod, f"delta-correction all roots, indicator_threads={it}" + (" (tables)" if it == 3 else ""), d, Z, base)
         Zb = np.random.default_rng(2).standard_normal((1 << 14, len(t["za"])))
-        from auto_hybrid import AutoHybridDriver
+        from auto_select import AutoSelectDriver as AutoHybridDriver
         hy = AutoHybridDriver(t["fn"], t["rP"], t["za"], t["th"], num_threads=10, smooth_tape=lambda e: X.tape(smooth=e))
         with contextlib.redirect_stdout(io.StringIO()): hy.precompute_directions(t["thv"])
         print("  hybrid choice:", hy.choice, flush=True)

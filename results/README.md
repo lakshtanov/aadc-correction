@@ -92,3 +92,10 @@ of AADC calls from Python threads). Used in: [docs/performance.md](../docs/perfo
 Benchmark 5 was re-timed with the batched driver (`accuracy/paths_lgm.*`, the event-time rows of `accuracy/kn_lgm.json`;
 same commands as section 1): means and standard deviations bitwise equal to the previous run, times 1.2–3x lower; the
 pilot of option B keeps its previous measurement (see the `note` in `paths_lgm.json`).
+
+## 10. Automatic selection: the race (`race/`)
+`race_<p>.json` (all forecasts per candidate and source, the referee, the pick, the calibration cost), `race_1pct.log`;
+`pilot_event.json`: the one-off Sobol pilot on the event tapes of benchmarks 4 and 5 (median of 3), added to the Sobol
+times of the hybrid rows (`accuracy/kn_<credit,lgm>.json`, field `pilot_time_event`).
+Command: `PRODUCTS=<p> BUDGET=5 OUT=race_<p>.json python benchmarks/bench_race.py`. Used in: README "Which method is
+fastest", [docs/auto_select.md](../docs/auto_select.md).

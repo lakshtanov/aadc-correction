@@ -8,7 +8,7 @@ import bench_event_time as BE
 from event_time import EventTimeDriver
 from correction_driver_vec2 import CorrectionDriverVec2
 from rqmc import CorrectionDriverRQMC
-from auto_hybrid import AutoHybridDriver as AutoHybrid
+from auto_select import AutoSelectDriver as AutoHybrid
 R = int(os.environ.get("R", "16")); MLO, MHI = int(os.environ.get("M_LO", "10")), int(os.environ.get("M_HI", "15"))
 fn, rP, za, th, thv, ev = BE.record_timer(); names = BE.TB.NAMES
 def mk(kind):

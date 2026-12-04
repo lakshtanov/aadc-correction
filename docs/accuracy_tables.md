@@ -15,7 +15,8 @@ RMSE (including the bias) of 1% and of 0.5% of each Greek, on benchmarks 1–6 a
 - **the δ-correction of this repository** (unbiased for the grid model): MC, Sobol option B (time without / with the
   one-off pilot of the rotation, 512 paths), option A where the model layout is known; on benchmarks 4 and 5 with the
   exact integration of the exponential default threshold ("coin"); on benchmark 6 with every crossing of the line;
-- **the Kovalov–Naumann corrections** ([comparison](comparison_kovalov_naumann.md)): GVA-local (best mollification
+- **the Kovalov–Naumann corrections** ([comparison](comparison_kovalov_naumann.md); their Sobol times include the one-off
+  pilot of the rotation, as for the correction: GVA the rotation of the product's tape, the hybrid that of its event tape): GVA-local (best mollification
   width s of the grid {0.01, 0.03, 0.1, 0.3} × sd(g), "s …" = its calibration cost), GVA-integral (slice along a coordinate
   axis), and on benchmarks 4, 5 and the timer the event-time correction of first order (drift surrogate) and second order
   (Stein, 1-D quadrature), each with the δ-correction on the other discontinuities. They were not run on benchmark 6
@@ -62,193 +63,193 @@ python benchmarks/make_timer_tables.py results/timer/hybrid_choice.json results/
 
 ### Benchmark 1: down-and-out call (GBM, 50 dates)
 
-Hybrid (auto_hybrid.py, target discrete): families {'coin': 0, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 0, 'dated': 50} -> **delta**; bitwise equal to the run of 'correction' on the same paths: True.
+Automatic selection (auto_select.py, target discrete): families {'coin': 0, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 0, 'dated': 50} -> **delta**; bitwise equal to the run of 'correction' on the same paths: True.
 
 | | dV/dS0 | dV/dsigma |
 |---|---|---|
 | ***RMSE ≤ 1%*** | | |
-| **hybrid (auto) + MC** | **16K (1.4 s)** | **128K (10.3 s)** |
-| **hybrid (auto) + Sobol, option B** | **512 (0.46 s / 0.56 s)** | **8K (0.72 s / 0.81 s)** |
+| **auto-select + MC** | **16K (1.4 s)** | **128K (10.3 s)** |
+| **auto-select + Sobol, option B** | **512 (0.46 s / 0.56 s)** | **8K (0.72 s / 0.81 s)** |
 | smoothing + MC | 32K (0.02 s; ε 0.15 s) | 2M (1.0 s; ε 11.4 s) |
 | smoothing + Sobol | 32K (0.02 s; ε 0.17 s) | 1M (0.54 s; ε 3.7 s) |
 | correction + MC | 16K (1.4 s) | 128K (10.3 s) |
 | **correction + Sobol, option B** | 512 (0.46 s / 0.56 s) | 8K (0.72 s / 0.81 s) |
 | correction + Sobol, option A (model layout) | 512 (0.47 s) | 4K (0.54 s) |
 | GVA-local (Naumann) + MC | 32K (4.3 s; s 17.3 s) | ≈456K (≈21.5 s) |
-| GVA-local (Naumann) + Sobol | 4K (0.78 s; s 2.8 s) | 128K (17.0 s; s 74.9 s) |
+| GVA-local (Naumann) + Sobol | 4K (0.88 s; s 3.1 s) | 128K (17.1 s; s 75.2 s) |
 | GVA-integral, axis (Naumann) + MC | 16K (2.2 s) | ≈227K (≈26.3 s) |
-| GVA-integral, axis (Naumann) + Sobol | 2K (1.1 s) | 32K (3.8 s) |
+| GVA-integral, axis (Naumann) + Sobol | 2K (1.2 s) | 32K (3.9 s) |
 | ***RMSE ≤ 0.5%*** | | |
-| **hybrid (auto) + MC** | **64K (4.8 s)** | **512K (45.7 s)** |
-| **hybrid (auto) + Sobol, option B** | **2K (0.49 s / 0.58 s)** | **16K (1.2 s / 1.3 s)** |
+| **auto-select + MC** | **64K (4.8 s)** | **512K (45.7 s)** |
+| **auto-select + Sobol, option B** | **2K (0.49 s / 0.58 s)** | **16K (1.2 s / 1.3 s)** |
 | smoothing + MC | 128K (0.07 s; ε 0.45 s) | 8M (4.2 s; ε 16.6 s) |
 | smoothing + Sobol | 64K (0.04 s; ε 0.26 s) | 8M (4.1 s; ε 16.7 s) |
 | correction + MC | 64K (4.8 s) | 512K (45.7 s) |
 | **correction + Sobol, option B** | 2K (0.49 s / 0.58 s) | 16K (1.2 s / 1.3 s) |
 | correction + Sobol, option A (model layout) | 2K (0.49 s) | 16K (1.2 s) |
 | GVA-local (Naumann) + MC | 128K (6.2 s; s 75.3 s) | ≈992K (≈129.0 s) |
-| GVA-local (Naumann) + Sobol | 16K (2.1 s; s 8.6 s) | 128K (17.0 s; s 74.9 s) |
+| GVA-local (Naumann) + Sobol | 16K (2.2 s; s 8.9 s) | 128K (17.1 s; s 75.2 s) |
 | GVA-integral, axis (Naumann) + MC | 64K (7.3 s) | ≈1.4M (≈157.1 s) |
-| GVA-integral, axis (Naumann) + Sobol | 4K (1.2 s) | 128K (15.3 s) |
+| GVA-integral, axis (Naumann) + Sobol | 4K (1.3 s) | 128K (15.4 s) |
 
 ### Benchmark 2: 3-asset Phoenix autocallable (Heston)
 
-Hybrid (auto_hybrid.py, target discrete): families {'coin': 0, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 7, 'dated': 24} -> **delta**; bitwise equal to the run of 'correction' on the same paths: True.
+Automatic selection (auto_select.py, target discrete): families {'coin': 0, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 7, 'dated': 24} -> **delta**; bitwise equal to the run of 'correction' on the same paths: True.
 
 | | dV/dS1 | dV/dS3 | dV/dxi1 | dV/dkappa1 |
 |---|---|---|---|---|
 | ***RMSE ≤ 1%*** | | | | |
-| **hybrid (auto) + MC** | **64K (4.4 s)** | **32K (2.4 s)** | **1M (107.4 s)** | **256K (16.3 s)** |
-| **hybrid (auto) + Sobol, option B** | **16K (1.3 s / 1.4 s)** | **32K (2.2 s / 2.3 s)** | **256K (16.3 s / 16.3 s)** | **64K (4.2 s / 4.3 s)** |
+| **auto-select + MC** | **64K (4.4 s)** | **32K (2.4 s)** | **1M (107.4 s)** | **256K (16.3 s)** |
+| **auto-select + Sobol, option B** | **16K (1.3 s / 1.4 s)** | **32K (2.2 s / 2.3 s)** | **256K (16.3 s / 16.3 s)** | **64K (4.2 s / 4.3 s)** |
 | smoothing + MC | 512K (0.23 s; ε 1.4 s) | 1M (0.47 s; ε 2.8 s) | 4M (1.5 s; ε 6.0 s) | 1M (0.40 s; ε 2.8 s) |
 | smoothing + Sobol | 512K (0.19 s; ε 1.3 s) | 1M (0.39 s; ε 2.7 s) | 4M (1.5 s; ε 6.0 s) | 256K (0.10 s; ε 0.67 s) |
 | correction + MC | 64K (4.4 s) | 32K (2.4 s) | 1M (107.4 s) | 256K (16.3 s) |
 | **correction + Sobol, option B** | 16K (1.3 s / 1.4 s) | 32K (2.2 s / 2.3 s) | 256K (16.3 s / 16.3 s) | 64K (4.2 s / 4.3 s) |
 | GVA-local (Naumann) + MC | ≈888K (≈37.2 s) | ≈598K (≈73.3 s) | not reached by 128K (5.5 s at 128K; \|mean−ref\| ≈ 1.41%, not significant) | ≈1.9M (≈79.3 s) |
-| GVA-local (Naumann) + Sobol | ≈432K (≈18.2 s) | ≈290K (≈35.6 s) | ≈2.5M (≈104.3 s) | ≈1.1M (≈44.8 s) |
+| GVA-local (Naumann) + Sobol | ≈432K (≈18.4 s) | ≈290K (≈35.7 s) | ≈2.5M (≈105.2 s) | ≈1.1M (≈45.2 s) |
 | GVA-integral, axis (Naumann) + MC | unreachable: bias ≥ 100% (10.2 s at 128K) | ≈148K (≈11.6 s) | unreachable: bias ≥ 100% (10.2 s at 128K) | unreachable: bias ≥ 100% (10.2 s at 128K) |
 | GVA-integral, axis (Naumann) + Sobol | unreachable: bias ≥ 100% (10.4 s at 128K) | 64K (5.2 s) | unreachable: bias ≥ 100% (10.4 s at 128K) | unreachable: bias ≥ 100% (10.4 s at 128K) |
 | ***RMSE ≤ 0.5%*** | | | | |
-| **hybrid (auto) + MC** | **256K (16.3 s)** | **128K (8.6 s)** | **≈1.8M (≈188.5 s)** | **1M (107.4 s)** |
-| **hybrid (auto) + Sobol, option B** | **256K (16.3 s / 16.3 s)** | **128K (8.4 s / 8.5 s)** | **1M (100.8 s / 100.9 s)** | **256K (16.3 s / 16.3 s)** |
+| **auto-select + MC** | **256K (16.3 s)** | **128K (8.6 s)** | **≈1.8M (≈188.5 s)** | **1M (107.4 s)** |
+| **auto-select + Sobol, option B** | **256K (16.3 s / 16.3 s)** | **128K (8.4 s / 8.5 s)** | **1M (100.8 s / 100.9 s)** | **256K (16.3 s / 16.3 s)** |
 | smoothing + MC | 2M (0.76 s; ε 8.8 s) | 8M (3.1 s; ε 12.3 s) | ≈107.6M (≈39.5 s) | 2M (0.77 s; ε 8.8 s) |
 | smoothing + Sobol | 4M (1.5 s; ε 6.0 s) | 8M (3.1 s; ε 12.3 s) | ≈44.8M (≈16.4 s) | 2M (0.77 s; ε 8.5 s) |
 | correction + MC | 256K (16.3 s) | 128K (8.6 s) | ≈1.8M (≈188.5 s) | 1M (107.4 s) |
 | **correction + Sobol, option B** | 256K (16.3 s / 16.3 s) | 128K (8.4 s / 8.5 s) | 1M (100.8 s / 100.9 s) | 256K (16.3 s / 16.3 s) |
 | GVA-local (Naumann) + MC | ≈4.9M (≈206.5 s) | not reached by 128K (5.5 s at 128K; \|mean−ref\| ≈ 0.62%, not significant) | not reached by 128K (5.5 s at 128K; \|mean−ref\| ≈ 1.41%, not significant) | not reached by 128K (5.5 s at 128K; \|mean−ref\| ≈ 0.82%, not significant) |
-| GVA-local (Naumann) + Sobol | ≈2.0M (≈85.9 s) | ≈3.2M (≈392.5 s) | ≈10.9M (≈459.0 s) | ≈4.3M (≈180.9 s) |
+| GVA-local (Naumann) + Sobol | ≈2.0M (≈86.6 s) | ≈3.2M (≈393.8 s) | ≈10.9M (≈463.3 s) | ≈4.3M (≈182.5 s) |
 | GVA-integral, axis (Naumann) + MC | unreachable: bias ≥ 100% (10.2 s at 128K) | ≈593K (≈46.4 s) | unreachable: bias ≥ 100% (10.2 s at 128K) | unreachable: bias ≥ 100% (10.2 s at 128K) |
-| GVA-integral, axis (Naumann) + Sobol | unreachable: bias ≥ 100% (10.4 s at 128K) | ≈340K (≈26.9 s) | unreachable: bias ≥ 100% (10.4 s at 128K) | unreachable: bias ≥ 100% (10.4 s at 128K) |
+| GVA-integral, axis (Naumann) + Sobol | unreachable: bias ≥ 100% (10.4 s at 128K) | ≈340K (≈27.0 s) | unreachable: bias ≥ 100% (10.4 s at 128K) | unreachable: bias ≥ 100% (10.4 s at 128K) |
 
 ### Benchmark 3: down-and-out call (GBM + Hull–White)
 
-Hybrid (auto_hybrid.py, target discrete): families {'coin': 0, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 0, 'dated': 50} -> **delta**; bitwise equal to the run of 'correction' on the same paths: True.
+Automatic selection (auto_select.py, target discrete): families {'coin': 0, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 0, 'dated': 50} -> **delta**; bitwise equal to the run of 'correction' on the same paths: True.
 
 | | dV/dS0 | dV/dsigma | dV/dr0 | dV/dsigma_r |
 |---|---|---|---|---|
 | ***RMSE ≤ 1%*** | | | | |
-| **hybrid (auto) + MC** | **16K (1.6 s)** | **64K (6.5 s)** | **8K (0.97 s)** | **1M (295.0 s)** |
-| **hybrid (auto) + Sobol, option B** | **512 (0.58 s / 0.82 s)** | **8K (0.95 s / 1.2 s)** | **512 (0.58 s / 0.82 s)** | **64K (6.2 s / 6.4 s)** |
+| **auto-select + MC** | **16K (1.6 s)** | **64K (6.5 s)** | **8K (0.97 s)** | **1M (295.0 s)** |
+| **auto-select + Sobol, option B** | **512 (0.58 s / 0.82 s)** | **8K (0.95 s / 1.2 s)** | **512 (0.58 s / 0.82 s)** | **64K (6.2 s / 6.4 s)** |
 | smoothing + MC | 32K (0.03 s; ε 0.20 s) | 1M (0.69 s; ε 4.8 s) | 8K (0.01 s; ε 0.08 s) | 2M (1.4 s; ε 15.2 s) |
 | smoothing + Sobol | 16K (0.02 s; ε 0.13 s) | 1M (0.69 s; ε 4.8 s) | 2K (0.00 s; ε 0.03 s) | 128K (0.09 s; ε 0.61 s) |
 | correction + MC | 16K (1.6 s) | 64K (6.5 s) | 8K (0.97 s) | 1M (295.0 s) |
 | **correction + Sobol, option B** | 512 (0.58 s / 0.82 s) | 8K (0.95 s / 1.2 s) | 512 (0.58 s / 0.82 s) | 64K (6.2 s / 6.4 s) |
 | correction + Sobol, option A (model layout) | 512 (0.58 s) | 8K (0.94 s) | 512 (0.58 s) | 16K (1.6 s) |
 | GVA-local (Naumann) + MC | 32K (2.3 s; s 25.8 s) | ≈176K (≈35.2 s) | 8K (0.91 s; s 6.9 s) | ≈1.0M (≈69.2 s) |
-| GVA-local (Naumann) + Sobol | 8K (1.6 s; s 6.8 s) | 64K (13.3 s; s 52.8 s) | ≤1K (0.67 s; s 2.1 s) | 128K (26.0 s; s 116.8 s) |
+| GVA-local (Naumann) + Sobol | 8K (1.8 s; s 7.3 s) | 64K (13.5 s; s 53.4 s) | ≤1K (0.86 s; s 2.7 s) | 128K (26.2 s; s 117.4 s) |
 | GVA-integral, axis (Naumann) + MC | 16K (2.8 s) | ≈218K (≈34.2 s) | 16K (2.8 s) | ≈558K (≈87.5 s) |
-| GVA-integral, axis (Naumann) + Sobol | 4K (1.5 s) | 64K (10.0 s) | ≤1K (1.4 s) | 64K (10.0 s) |
+| GVA-integral, axis (Naumann) + Sobol | 4K (1.7 s) | 64K (10.2 s) | ≤1K (1.6 s) | 64K (10.2 s) |
 | ***RMSE ≤ 0.5%*** | | | | |
-| **hybrid (auto) + MC** | **64K (6.5 s)** | **1M (295.0 s)** | **64K (6.5 s)** | **≈3.8M (≈18 min)** |
-| **hybrid (auto) + Sobol, option B** | **2K (0.63 s / 0.87 s)** | **32K (3.1 s / 3.4 s)** | **2K (0.63 s / 0.87 s)** | **128K (13.4 s / 13.6 s)** |
+| **auto-select + MC** | **64K (6.5 s)** | **1M (295.0 s)** | **64K (6.5 s)** | **≈3.8M (≈18 min)** |
+| **auto-select + Sobol, option B** | **2K (0.63 s / 0.87 s)** | **32K (3.1 s / 3.4 s)** | **2K (0.63 s / 0.87 s)** | **128K (13.4 s / 13.6 s)** |
 | smoothing + MC | 128K (0.08 s; ε 0.60 s) | 8M (5.5 s; ε 21.9 s) | 64K (0.05 s; ε 0.33 s) | 8M (5.5 s; ε 21.9 s) |
 | smoothing + Sobol | 128K (0.09 s; ε 0.61 s) | 2M (1.4 s; ε 15.2 s) | 8K (0.01 s; ε 0.09 s) | 1M (0.69 s; ε 4.8 s) |
 | correction + MC | 64K (6.5 s) | 1M (295.0 s) | 64K (6.5 s) | ≈3.8M (≈18 min) |
 | **correction + Sobol, option B** | 2K (0.63 s / 0.87 s) | 32K (3.1 s / 3.4 s) | 2K (0.63 s / 0.87 s) | 128K (13.4 s / 13.6 s) |
 | correction + Sobol, option A (model layout) | 2K (0.64 s) | 16K (1.6 s) | 2K (0.64 s) | 64K (6.2 s) |
 | GVA-local (Naumann) + MC | 128K (9.0 s; s 117.0 s) | ≈910K (≈181.9 s) | 32K (6.1 s; s 25.8 s) | ≈4.4M (≈15 min) |
-| GVA-local (Naumann) + Sobol | 16K (3.2 s; s 12.8 s) | ≈295K (≈58.6 s) | 4K (1.0 s; s 3.9 s) | ≈208K (≈41.2 s) |
+| GVA-local (Naumann) + Sobol | 16K (3.4 s; s 13.4 s) | ≈295K (≈59.1 s) | 4K (1.2 s; s 4.5 s) | ≈208K (≈41.5 s) |
 | GVA-integral, axis (Naumann) + MC | 64K (10.0 s) | ≈938K (≈147.1 s) | 64K (10.0 s) | ≈4.8M (≈12 min) |
-| GVA-integral, axis (Naumann) + Sobol | 32K (5.0 s) | ≈497K (≈78.6 s) | 4K (1.5 s) | 128K (20.7 s) |
+| GVA-integral, axis (Naumann) + Sobol | 32K (5.2 s) | ≈497K (≈79.3 s) | 4K (1.7 s) | 128K (20.9 s) |
 
 ### Benchmark 4: credit-linked autocallable (σλ = 0.10)
 
-Hybrid (auto_hybrid.py, target discrete): families {'coin': 104, 'chain_long': [], 'chain_short': 1, 'multi_root': 0, 'cascade': 0, 'dated': 14} -> **coin + delta**; bitwise equal to the run of 'correction, coin' on the same paths: True.
+Automatic selection (auto_select.py, target discrete): families {'coin': 104, 'chain_long': [], 'chain_short': 1, 'multi_root': 0, 'cascade': 0, 'dated': 14} -> **coin + delta**; bitwise equal to the run of 'correction, coin' on the same paths: True.
 
 | | dV/dlambda0 | dV/dsigma_lambda | dV/dS1 |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto) + MC** | **4K (1.6 s)** | **256K (73.1 s)** | **256K (73.1 s)** |
-| **hybrid (auto) + Sobol, option B** | **2K (1.2 s / 4.3 s)** | **64K (17.3 s / 20.4 s)** | **64K (17.3 s / 20.4 s)** |
+| **auto-select + MC** | **4K (1.6 s)** | **256K (73.1 s)** | **256K (73.1 s)** |
+| **auto-select + Sobol, option B** | **2K (1.2 s / 4.3 s)** | **64K (17.3 s / 20.4 s)** | **64K (17.3 s / 20.4 s)** |
 | smoothing + MC | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 2.51%, not significant) | ≈94.9G (≈46.7 h) | ≈5.5M (≈9.2 s) |
 | smoothing + Sobol | ≈69.7M (≈123.1 s) | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 2.87%, not significant) | ≈2.6M (≈4.4 s) |
 | correction, coin + MC | 4K (1.6 s) | 256K (73.1 s) | 256K (73.1 s) |
 | **correction, coin + Sobol, option B** | 2K (1.2 s / 4.3 s) | 64K (17.3 s / 20.4 s) | 64K (17.3 s / 20.4 s) |
 | GVA-local (Naumann) + MC | unreachable: bias ≥ 8% (17.6 s at 32K) | unreachable: bias ≥ 1.49% (17.6 s at 32K) | not reached by 32K (17.6 s at 32K; \|mean−ref\| ≈ 1.92%, not significant) |
-| GVA-local (Naumann) + Sobol | unreachable: bias ≥ 10% (17.6 s at 32K) | not reached by 32K (17.6 s at 32K; \|mean−ref\| ≈ 9.26%, not significant) | ≈421K (≈19 min) |
+| GVA-local (Naumann) + Sobol | unreachable: bias ≥ 10% (20.6 s at 32K) | not reached by 32K (20.6 s at 32K; \|mean−ref\| ≈ 9.26%, not significant) | ≈421K (≈20 min) |
 | GVA-integral, axis (Naumann) + MC | 8K (14.9 s) | not reached by 32K (46.2 s at 32K; \|mean−ref\| ≈ 1.31%, not significant) | unreachable: bias ≥ 107% (46.2 s at 32K) |
-| GVA-integral, axis (Naumann) + Sobol | ≤1K (8.8 s) | ≈36K (≈52.1 s) | unreachable: bias ≥ 107% (47.1 s at 32K) |
-| event time (Kovalov–Naumann), 1st order (drift) + MC | unreachable: bias ≥ 1.29% (6.8 s at 32K) | ≈4.0M (≈14 min) | ≈133K (≈27.5 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + Sobol | unreachable: bias ≥ 1.28% (7.2 s at 32K) | ≈55K (≈12.0 s) | ≈107K (≈23.5 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + MC | ≈63K (≈13.0 s) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 2.69%, not significant) | ≈133K (≈27.4 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≈50K (≈10.7 s) | not reached by 32K (6.9 s at 32K; \|mean−ref\| ≈ 2.88%, not significant) | ≈107K (≈22.7 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 8K (3.4 s) | not reached by 32K (7.0 s at 32K; \|mean−ref\| ≈ 1.75%, not significant) | ≈133K (≈28.6 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | 4K (3.3 s) | ≈121K (≈25.2 s) | ≈107K (≈22.3 s) |
+| GVA-integral, axis (Naumann) + Sobol | ≤1K (12.0 s) | ≈36K (≈55.6 s) | unreachable: bias ≥ 107% (50.2 s at 32K) |
+| hybrid: δ + event time (Kovalov–Naumann), 1st order (drift) + MC | unreachable: bias ≥ 1.29% (6.8 s at 32K) | ≈4.0M (≈14 min) | ≈133K (≈27.5 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 1st order (drift) + Sobol | unreachable: bias ≥ 1.28% (10.4 s at 32K) | ≈55K (≈17.5 s) | ≈107K (≈34.1 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (Stein) + MC | ≈63K (≈13.0 s) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 2.69%, not significant) | ≈133K (≈27.4 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≈50K (≈15.7 s) | not reached by 32K (10.2 s at 32K; \|mean−ref\| ≈ 2.88%, not significant) | ≈107K (≈33.3 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 8K (3.4 s) | not reached by 32K (7.0 s at 32K; \|mean−ref\| ≈ 1.75%, not significant) | ≈133K (≈28.6 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | 4K (6.6 s) | ≈121K (≈37.2 s) | ≈107K (≈32.9 s) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto) + MC** | **16K (4.7 s)** | **≈2.2M (≈37 min)** | **≈608K (≈10 min)** |
-| **hybrid (auto) + Sobol, option B** | **4K (1.6 s / 4.7 s)** | **256K (73.5 s / 76.6 s)** | **256K (73.5 s / 76.6 s)** |
+| **auto-select + MC** | **16K (4.7 s)** | **≈2.2M (≈37 min)** | **≈608K (≈10 min)** |
+| **auto-select + Sobol, option B** | **4K (1.6 s / 4.7 s)** | **256K (73.5 s / 76.6 s)** | **256K (73.5 s / 76.6 s)** |
 | smoothing + MC | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 2.51%, not significant) | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 0.98%, not significant) | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 0.58%, not significant) |
 | smoothing + Sobol | ≈291.8M (≈515.4 s) | not reached by 1M (1.8 s at 1M; \|mean−ref\| ≈ 2.87%, not significant) | ≈23.2M (≈40.4 s) |
 | correction, coin + MC | 16K (4.7 s) | ≈2.2M (≈37 min) | ≈608K (≈10 min) |
 | **correction, coin + Sobol, option B** | 4K (1.6 s / 4.7 s) | 256K (73.5 s / 76.6 s) | 256K (73.5 s / 76.6 s) |
 | GVA-local (Naumann) + MC | unreachable: bias ≥ 8% (17.6 s at 32K) | unreachable: bias ≥ 1.49% (17.6 s at 32K) | not reached by 32K (17.6 s at 32K; \|mean−ref\| ≈ 1.92%, not significant) |
-| GVA-local (Naumann) + Sobol | unreachable: bias ≥ 10% (17.6 s at 32K) | unreachable: bias ≥ 0.66% (17.6 s at 32K) | not reached by 32K (17.6 s at 32K; \|mean−ref\| ≈ 0.51%, not significant) |
+| GVA-local (Naumann) + Sobol | unreachable: bias ≥ 10% (20.6 s at 32K) | unreachable: bias ≥ 0.66% (20.6 s at 32K) | not reached by 32K (20.6 s at 32K; \|mean−ref\| ≈ 0.51%, not significant) |
 | GVA-integral, axis (Naumann) + MC | 32K (46.2 s) | not reached by 32K (46.2 s at 32K; \|mean−ref\| ≈ 1.31%, not significant) | unreachable: bias ≥ 107% (46.2 s at 32K) |
-| GVA-integral, axis (Naumann) + Sobol | 4K (10.5 s) | ≈149K (≈214.5 s) | unreachable: bias ≥ 107% (47.1 s at 32K) |
-| event time (Kovalov–Naumann), 1st order (drift) + MC | unreachable: bias ≥ 1.29% (6.8 s at 32K) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 0.90%, not significant) | ≈534K (≈110.2 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + Sobol | unreachable: bias ≥ 1.28% (7.2 s at 32K) | ≈416K (≈90.8 s) | ≈626K (≈136.7 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + MC | ≈834K (≈172.0 s) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 2.69%, not significant) | ≈534K (≈110.1 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≈207K (≈43.9 s) | not reached by 32K (6.9 s at 32K; \|mean−ref\| ≈ 2.88%, not significant) | ≈626K (≈132.4 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 32K (7.0 s) | not reached by 32K (7.0 s at 32K; \|mean−ref\| ≈ 1.75%, not significant) | ≈534K (≈114.9 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | 16K (4.0 s) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 0.53%, not significant) | ≈626K (≈130.0 s) |
+| GVA-integral, axis (Naumann) + Sobol | 4K (13.6 s) | ≈149K (≈228.9 s) | unreachable: bias ≥ 107% (50.2 s at 32K) |
+| hybrid: δ + event time (Kovalov–Naumann), 1st order (drift) + MC | unreachable: bias ≥ 1.29% (6.8 s at 32K) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 0.90%, not significant) | ≈534K (≈110.2 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 1st order (drift) + Sobol | unreachable: bias ≥ 1.28% (10.4 s at 32K) | ≈416K (≈131.9 s) | ≈626K (≈198.6 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (Stein) + MC | ≈834K (≈172.0 s) | not reached by 32K (6.8 s at 32K; \|mean−ref\| ≈ 2.69%, not significant) | ≈534K (≈110.1 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≈207K (≈64.4 s) | not reached by 32K (10.2 s at 32K; \|mean−ref\| ≈ 2.88%, not significant) | ≈626K (≈194.2 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 32K (7.0 s) | not reached by 32K (7.0 s at 32K; \|mean−ref\| ≈ 1.75%, not significant) | ≈534K (≈114.9 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | 16K (7.2 s) | not reached by 32K (10.1 s at 32K; \|mean−ref\| ≈ 0.53%, not significant) | ≈626K (≈191.9 s) |
 
 ### Benchmark 5: range accrual on a 3M LGM rate (252 days)
 
-Hybrid (auto_hybrid.py, target discrete): families {'coin': 252, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 0, 'dated': 504} -> **coin + delta**; bitwise equal to the run of 'correction, coin' on the same paths: True.
+Automatic selection (auto_select.py, target discrete): families {'coin': 252, 'chain_long': [], 'chain_short': 0, 'multi_root': 0, 'cascade': 0, 'dated': 504} -> **coin + delta**; bitwise equal to the run of 'correction, coin' on the same paths: True.
 
 | | dV/dR0 | dV/dsigma_r | dV/dlambda0 |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto) + MC** | **512 (14.7 s)** | **2K (32.7 s)** | **1K (19.0 s)** |
-| **hybrid (auto) + Sobol, option B** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** |
+| **auto-select + MC** | **512 (14.7 s)** | **2K (32.7 s)** | **1K (19.0 s)** |
+| **auto-select + Sobol, option B** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** |
 | smoothing + MC | 64K (0.35 s; ε 2.5 s) | 32K (0.20 s; ε 1.4 s) | ≈339.0M (≈31 min) |
 | smoothing + Sobol | ≤1K (0.02 s; ε 0.12 s) | 4K (0.04 s; ε 0.27 s) | ≈23.1M (≈123.4 s) |
 | correction, coin + MC | 512 (14.7 s) | 2K (32.7 s) | 1K (19.0 s) |
 | **correction, coin + Sobol, option B** | ≤256 (6.9 s / 55.3 s) | ≤256 (6.9 s / 55.3 s) | ≤256 (6.9 s / 55.3 s) |
 | GVA-local (Naumann) + MC | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 2.39%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.08%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 10.55%, not significant) |
-| GVA-local (Naumann) + Sobol | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.04%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.84%, not significant) | unreachable: bias ≥ 7% (25.2 s at 1K) |
+| GVA-local (Naumann) + Sobol | not reached by 1K (72.7 s at 1K; \|mean−ref\| ≈ 1.04%, not significant) | not reached by 1K (72.7 s at 1K; \|mean−ref\| ≈ 1.84%, not significant) | unreachable: bias ≥ 7% (72.7 s at 1K) |
 | GVA-integral, axis (Naumann) + MC | not reached by 1K (67.9 s at 1K; \|mean−ref\| ≈ 2.58%, not significant) | not reached by 1K (67.9 s at 1K; \|mean−ref\| ≈ 1.10%, not significant) | 512 (61.2 s) |
-| GVA-integral, axis (Naumann) + Sobol | not reached by 1K (69.0 s at 1K; \|mean−ref\| ≈ 1.65%, not significant) | ≈10K (≈11 min) | ≤256 (55.1 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + MC | 512 (15.8 s) | ≈3K (≈55.3 s) | 1K (20.6 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + MC | 512 (15.1 s) | ≈3K (≈51.7 s) | 1K (19.3 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 512 (15.0 s) | ≈3K (≈52.1 s) | 1K (19.4 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
+| GVA-integral, axis (Naumann) + Sobol | not reached by 1K (129.1 s at 1K; \|mean−ref\| ≈ 1.65%, not significant) | ≈10K (≈21 min) | ≤256 (115.1 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 1st order (drift) + MC | 512 (15.8 s) | ≈3K (≈55.3 s) | 1K (20.6 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 1st order (drift) + Sobol | ≤256 (57.4 s) | ≤256 (57.4 s) | ≤256 (57.4 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (Stein) + MC | 512 (15.1 s) | ≈3K (≈51.7 s) | 1K (19.3 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≤256 (57.5 s) | ≤256 (57.5 s) | ≤256 (57.5 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 512 (15.0 s) | ≈3K (≈52.1 s) | 1K (19.4 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | ≤256 (57.5 s) | ≤256 (57.5 s) | ≤256 (57.5 s) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto) + MC** | **1K (19.0 s)** | **≈4K (≈66.6 s)** | **2K (32.7 s)** |
-| **hybrid (auto) + Sobol, option B** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** |
+| **auto-select + MC** | **1K (19.0 s)** | **≈4K (≈66.6 s)** | **2K (32.7 s)** |
+| **auto-select + Sobol, option B** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** | **≤256 (6.9 s / 55.3 s)** |
 | smoothing + MC | ≈304K (≈1.6 s) | 128K (0.66 s; ε 4.7 s) | not reached by 256K (1.3 s at 256K; \|mean−ref\| ≈ 0.55%, not significant) |
 | smoothing + Sobol | 4K (0.04 s; ε 0.27 s) | 16K (0.13 s; ε 0.84 s) | ≈136.6M (≈12 min) |
 | correction, coin + MC | 1K (19.0 s) | ≈4K (≈66.6 s) | 2K (32.7 s) |
 | **correction, coin + Sobol, option B** | ≤256 (6.9 s / 55.3 s) | ≤256 (6.9 s / 55.3 s) | ≤256 (6.9 s / 55.3 s) |
 | GVA-local (Naumann) + MC | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 2.39%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.08%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 10.55%, not significant) |
-| GVA-local (Naumann) + Sobol | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 2.29%, not significant) | not reached by 1K (25.2 s at 1K; \|mean−ref\| ≈ 1.84%, not significant) | unreachable: bias ≥ 7% (25.2 s at 1K) |
+| GVA-local (Naumann) + Sobol | not reached by 1K (72.7 s at 1K; \|mean−ref\| ≈ 2.29%, not significant) | not reached by 1K (72.7 s at 1K; \|mean−ref\| ≈ 1.84%, not significant) | unreachable: bias ≥ 7% (72.7 s at 1K) |
 | GVA-integral, axis (Naumann) + MC | not reached by 1K (67.9 s at 1K; \|mean−ref\| ≈ 2.58%, not significant) | not reached by 1K (67.9 s at 1K; \|mean−ref\| ≈ 1.10%, not significant) | ≈2K (≈112.4 s) |
-| GVA-integral, axis (Naumann) + Sobol | not reached by 1K (69.0 s at 1K; \|mean−ref\| ≈ 1.65%, not significant) | ≈401K (≈7.5 h) | ≤256 (55.1 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + MC | 1K (20.6 s) | ≈47K (≈16 min) | ≈1K (≈27.0 s) |
-| event time (Kovalov–Naumann), 1st order (drift) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + MC | 1K (19.3 s) | ≈47K (≈15 min) | ≈1K (≈25.3 s) |
-| event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 1K (19.4 s) | ≈47K (≈15 min) | ≈1K (≈25.5 s) |
-| event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | ≤256 (7.5 s) | ≤256 (7.5 s) | ≤256 (7.5 s) |
+| GVA-integral, axis (Naumann) + Sobol | not reached by 1K (129.1 s at 1K; \|mean−ref\| ≈ 1.65%, not significant) | ≈401K (≈14.0 h) | ≤256 (115.1 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 1st order (drift) + MC | 1K (20.6 s) | ≈47K (≈16 min) | ≈1K (≈27.0 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 1st order (drift) + Sobol | ≤256 (57.4 s) | ≤256 (57.4 s) | ≤256 (57.4 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (Stein) + MC | 1K (19.3 s) | ≈47K (≈15 min) | ≈1K (≈25.3 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (Stein) + Sobol | ≤256 (57.5 s) | ≤256 (57.5 s) | ≤256 (57.5 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (quadrature) + MC | 1K (19.4 s) | ≈47K (≈15 min) | ≈1K (≈25.5 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (quadrature) + Sobol | ≤256 (57.5 s) | ≤256 (57.5 s) | ≤256 (57.5 s) |
 
 ### Benchmark 6: CVA with a CSA (examples/example_cva_csa.py; path-dependent discontinuities)
 
-Hybrid (auto_hybrid.py, target discrete): families {'coin': 0, 'chain_long': [], 'chain_short': 63, 'multi_root': 207, 'cascade': 216, 'dated': 10} -> **central bump with common random numbers (4 Greeks): ~2.59s to 1% against ~114s for the best smoothing**; its rows are its own run (below).
+Automatic selection (auto_select.py, target discrete): families {'coin': 0, 'chain_long': [], 'chain_short': 63, 'multi_root': 207, 'cascade': 216, 'dated': 10} -> **central bump with common random numbers (4 Greeks): ~2.59s to 1% against ~114s for the best smoothing**; its rows are its own run (below).
 
 | | dV/dsigma | dV/dr0 | dV/dh |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto) + MC** (setup 22.3 s) | **128K (2.4 s)** | **64K (1.3 s)** | **4K (0.11 s)** |
-| **hybrid (auto) + Sobol** (setup 23.9 s) | **32K (0.78 s)** | **32K (0.78 s)** | **≤1K (0.06 s)** |
+| **auto-select + MC** (setup 22.3 s) | **128K (2.4 s)** | **64K (1.3 s)** | **4K (0.11 s)** |
+| **auto-select + Sobol** (setup 23.9 s) | **32K (0.78 s)** | **32K (0.78 s)** | **≤1K (0.06 s)** |
 | smoothing + MC | 128K (0.69 s; ε 3.0 s) | 128K (0.72 s; ε 3.0 s) | 4K (0.03 s; ε 0.13 s) |
 | smoothing + Sobol | 128K (0.72 s; ε 3.1 s) | 32K (0.21 s; ε 0.86 s) | ≤1K (0.01 s; ε 0.05 s) |
 | correction, all roots + MC | ≈73K (≈3.9 h) | ≈27K (≈87 min) | ≈3K (≈572.9 s) |
 | **correction, all roots + Sobol, option B** | ≈25K (≈78 min) | ≈11K (≈36 min) | ≤256 (102.7 s / 104.3 s) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto) + MC** (setup 22.3 s) | **≈202K (≈3.8 s)** | **≈2.1M (≈38.4 s)** | **8K (0.22 s)** |
-| **hybrid (auto) + Sobol** (setup 23.9 s) | **128K (2.5 s)** | **≈399K (≈7.6 s)** | **≤1K (0.06 s)** |
+| **auto-select + MC** (setup 22.3 s) | **≈202K (≈3.8 s)** | **≈2.1M (≈38.4 s)** | **8K (0.22 s)** |
+| **auto-select + Sobol** (setup 23.9 s) | **128K (2.5 s)** | **≈399K (≈7.6 s)** | **≤1K (0.06 s)** |
 | smoothing + MC | not reached by 256K (1.4 s at 256K; \|mean−ref\| ≈ 0.95%, not significant) | 128K (0.72 s; ε 3.0 s) | 8K (0.07 s; ε 0.28 s) |
 | smoothing + Sobol | not reached by 256K (1.4 s at 256K; \|mean−ref\| ≈ 0.70%, not significant) | 128K (0.84 s; ε 3.1 s) | ≤1K (0.01 s; ε 0.05 s) |
 | correction, all roots + MC | ≈292K (≈15.5 h) | ≈109K (≈5.8 h) | ≈12K (≈38 min) |
@@ -261,20 +262,20 @@ grid (the contract checks weekly or daily) or continuously; the two Greeks diffe
 
 ### Timer option, xi = 0.3, 52 steps
 
-Hybrid, target continuous: Hill index of the event-time term 2.67 -> **event-time term, 2nd order (1-D quadrature) + delta**.
+Automatic selection, target continuous: Hill index of the event-time term 2.67 -> **event-time term, 2nd order (1-D quadrature) + delta**.
 
 Target: **grid** (reference dV/dS0 +0.6086, dV/dv0 -16.1126, dV/dtheta -28.3858)
 
 | | dV/dS0 | dV/dv0 | dV/dtheta |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto), target grid** + MC | 16K (4.1 s) | ≈773K (≈188.9 s) | ≈574K (≈140.3 s) |
-| **hybrid (auto), target grid** + Sobol | 2K (1.5 s / 1.8 s) | 32K (7.8 s / 8.1 s) | 32K (7.8 s / 8.1 s) |
+| **auto-select, target grid** + MC | 16K (4.1 s) | ≈773K (≈188.9 s) | ≈574K (≈140.3 s) |
+| **auto-select, target grid** + Sobol | 2K (1.5 s / 1.8 s) | 32K (7.8 s / 8.1 s) | 32K (7.8 s / 8.1 s) |
 | δ-correction + MC | 16K (4.2 s) | ≈773K (≈184.7 s) | ≈574K (≈137.2 s) |
 | δ-correction + Sobol | 2K (1.5 s / 1.8 s) | 32K (7.8 s / 8.1 s) | 32K (7.8 s / 8.1 s) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto), target grid** + MC | 32K (8.0 s) | ≈3.1M (≈13 min) | ≈2.3M (≈561.1 s) |
-| **hybrid (auto), target grid** + Sobol | 8K (2.5 s / 2.8 s) | ≈122K (≈29.3 s) | ≈76K (≈18.3 s) |
+| **auto-select, target grid** + MC | 32K (8.0 s) | ≈3.1M (≈13 min) | ≈2.3M (≈561.1 s) |
+| **auto-select, target grid** + Sobol | 8K (2.5 s / 2.8 s) | ≈122K (≈29.3 s) | ≈76K (≈18.3 s) |
 | δ-correction + MC | 32K (7.8 s) | ≈3.1M (≈12 min) | ≈2.3M (≈548.7 s) |
 | δ-correction + Sobol | 8K (2.5 s / 2.7 s) | ≈122K (≈29.3 s) | ≈76K (≈18.3 s) |
 
@@ -283,36 +284,36 @@ Target: **continuous** (reference dV/dS0 +0.6086, dV/dv0 -16.6243, dV/dtheta -29
 | | dV/dS0 | dV/dv0 | dV/dtheta |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto), target continuous** + MC | 16K (0.25 s) | ≈660K (≈10.1 s) | ≈617K (≈9.4 s) |
-| **hybrid (auto), target continuous** + Sobol | 2K (0.05 s / 0.29 s) | ≈164K (≈2.8 s) | ≈134K (≈2.3 s) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 16K (0.25 s) | ≈660K (≈10.6 s) | ≈617K (≈9.9 s) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 2K (0.04 s / 0.29 s) | ≈164K (≈2.8 s) | ≈134K (≈2.3 s) |
+| **auto-select, target continuous** + MC | 16K (0.25 s) | ≈660K (≈10.1 s) | ≈617K (≈9.4 s) |
+| **auto-select, target continuous** + Sobol | 2K (0.05 s / 0.29 s) | ≈164K (≈2.8 s) | ≈134K (≈2.3 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 16K (0.25 s) | ≈660K (≈10.6 s) | ≈617K (≈9.9 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 2K (0.04 s / 0.29 s) | ≈164K (≈2.8 s) | ≈134K (≈2.3 s) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto), target continuous** + MC | 32K (0.50 s) | ≈2.6M (≈40.3 s) | ≈2.5M (≈37.7 s) |
-| **hybrid (auto), target continuous** + Sobol | 8K (0.12 s / 0.36 s) | ≈658K (≈10.5 s) | ≈536K (≈8.6 s) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 32K (0.53 s) | ≈2.6M (≈42.4 s) | ≈2.5M (≈39.7 s) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 8K (0.12 s / 0.36 s) | ≈658K (≈10.4 s) | ≈536K (≈8.6 s) |
+| **auto-select, target continuous** + MC | 32K (0.50 s) | ≈2.6M (≈40.3 s) | ≈2.5M (≈37.7 s) |
+| **auto-select, target continuous** + Sobol | 8K (0.12 s / 0.36 s) | ≈658K (≈10.5 s) | ≈536K (≈8.6 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 32K (0.53 s) | ≈2.6M (≈42.4 s) | ≈2.5M (≈39.7 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 8K (0.12 s / 0.36 s) | ≈658K (≈10.4 s) | ≈536K (≈8.6 s) |
 
 ### Timer option, xi = 0.3, 208 steps
 
-Hybrid, target continuous: Hill index of the event-time term 2.27 -> **delta (fallback)**.
+Automatic selection, target continuous: Hill index of the event-time term 2.27 -> **delta (fallback)**.
 
 Target: **grid** (reference dV/dS0 +0.6071, dV/dv0 -15.3276, dV/dtheta -30.6762)
 
 | | dV/dS0 | dV/dv0 | dV/dtheta |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto), target grid** + MC | 8K (32.2 s) | ≈993K (≈62 min) | ≈980K (≈61 min) |
-| **hybrid (auto), target grid** + Sobol | 2K (15.0 s / 23.8 s) | ≈30K (≈120.6 s) | ≈44K (≈173.9 s) |
-| **hybrid (auto), target continuous → δ** + MC | 8K (32.3 s) | ≈993K (≈58 min) | ≈980K (≈57 min) |
-| **hybrid (auto), target continuous → δ** + Sobol | 2K (15.1 s / 23.9 s) | ≈30K (≈118.7 s) | ≈44K (≈171.1 s) |
+| **auto-select, target grid** + MC | 8K (32.2 s) | ≈993K (≈62 min) | ≈980K (≈61 min) |
+| **auto-select, target grid** + Sobol | 2K (15.0 s / 23.8 s) | ≈30K (≈120.6 s) | ≈44K (≈173.9 s) |
+| **auto-select, target continuous → δ** + MC | 8K (32.3 s) | ≈993K (≈58 min) | ≈980K (≈57 min) |
+| **auto-select, target continuous → δ** + Sobol | 2K (15.1 s / 23.9 s) | ≈30K (≈118.7 s) | ≈44K (≈171.1 s) |
 | δ-correction + MC | 8K (32.3 s) | ≈993K (≈58 min) | ≈980K (≈57 min) |
 | δ-correction + Sobol | 2K (15.1 s / 23.9 s) | ≈30K (≈118.7 s) | ≈44K (≈171.1 s) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto), target grid** + MC | ≈35K (≈132.9 s) | ≈4.0M (≈4.1 h) | ≈3.9M (≈4.1 h) |
-| **hybrid (auto), target grid** + Sobol | 8K (32.2 s / 41.0 s) | ≈119K (≈456.1 s) | ≈176K (≈11 min) |
-| **hybrid (auto), target continuous → δ** + MC | ≈35K (≈124.0 s) | ≈4.0M (≈3.9 h) | ≈3.9M (≈3.8 h) |
-| **hybrid (auto), target continuous → δ** + Sobol | 8K (32.7 s / 41.5 s) | ≈119K (≈448.6 s) | ≈176K (≈11 min) |
+| **auto-select, target grid** + MC | ≈35K (≈132.9 s) | ≈4.0M (≈4.1 h) | ≈3.9M (≈4.1 h) |
+| **auto-select, target grid** + Sobol | 8K (32.2 s / 41.0 s) | ≈119K (≈456.1 s) | ≈176K (≈11 min) |
+| **auto-select, target continuous → δ** + MC | ≈35K (≈124.0 s) | ≈4.0M (≈3.9 h) | ≈3.9M (≈3.8 h) |
+| **auto-select, target continuous → δ** + Sobol | 8K (32.7 s / 41.5 s) | ≈119K (≈448.6 s) | ≈176K (≈11 min) |
 | δ-correction + MC | ≈35K (≈124.0 s) | ≈4.0M (≈3.9 h) | ≈3.9M (≈3.8 h) |
 | δ-correction + Sobol | 8K (32.7 s / 41.5 s) | ≈119K (≈448.6 s) | ≈176K (≈11 min) |
 
@@ -321,36 +322,36 @@ Target: **continuous** (reference dV/dS0 +0.6071, dV/dv0 -15.5221, dV/dtheta -30
 | | dV/dS0 | dV/dv0 | dV/dtheta |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto), target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| **hybrid (auto), target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 8K (0.71 s) | ≈855K (≈58.4 s) | ≈771K (≈52.6 s) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 2K (0.13 s / 8.9 s) | ≈534K (≈45.3 s) | ≈340K (≈32.0 s) |
+| **auto-select, target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| **auto-select, target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 8K (0.71 s) | ≈855K (≈58.4 s) | ≈771K (≈52.6 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 2K (0.13 s / 8.9 s) | ≈534K (≈45.3 s) | ≈340K (≈32.0 s) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto), target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| **hybrid (auto), target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | ≈35K (≈2.4 s) | ≈3.4M (≈233.8 s) | ≈3.1M (≈210.6 s) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 8K (0.73 s / 9.5 s) | ≈2.1M (≈154.9 s) | ≈1.4M (≈101.8 s) |
+| **auto-select, target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| **auto-select, target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | ≈35K (≈2.4 s) | ≈3.4M (≈233.8 s) | ≈3.1M (≈210.6 s) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 8K (0.73 s / 9.5 s) | ≈2.1M (≈154.9 s) | ≈1.4M (≈101.8 s) |
 
 ### Timer option, xi = 0.5, 52 steps
 
-Hybrid, target continuous: Hill index of the event-time term 1.58 -> **delta (fallback)**.
+Automatic selection, target continuous: Hill index of the event-time term 1.58 -> **delta (fallback)**.
 
 Target: **grid** (reference dV/dS0 +0.6324, dV/dv0 -5.7038, dV/dtheta -3.8185)
 
 | | dV/dS0 | dV/dv0 | dV/dtheta |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto), target grid** + MC | 16K (4.4 s) | ≈5.9M (≈25 min) | ≈27.6M (≈115 min) |
-| **hybrid (auto), target grid** + Sobol | 2K (1.7 s / 1.9 s) | ≈209K (≈52.8 s) | ≈9.3M (≈39 min) |
-| **hybrid (auto), target continuous → δ** + MC | 16K (4.6 s) | ≈5.9M (≈27 min) | ≈27.6M (≈2.1 h) |
-| **hybrid (auto), target continuous → δ** + Sobol | 2K (1.7 s / 1.9 s) | ≈209K (≈52.5 s) | ≈9.3M (≈39 min) |
+| **auto-select, target grid** + MC | 16K (4.4 s) | ≈5.9M (≈25 min) | ≈27.6M (≈115 min) |
+| **auto-select, target grid** + Sobol | 2K (1.7 s / 1.9 s) | ≈209K (≈52.8 s) | ≈9.3M (≈39 min) |
+| **auto-select, target continuous → δ** + MC | 16K (4.6 s) | ≈5.9M (≈27 min) | ≈27.6M (≈2.1 h) |
+| **auto-select, target continuous → δ** + Sobol | 2K (1.7 s / 1.9 s) | ≈209K (≈52.5 s) | ≈9.3M (≈39 min) |
 | δ-correction + MC | 16K (4.6 s) | ≈5.9M (≈27 min) | ≈27.6M (≈2.1 h) |
 | δ-correction + Sobol | 2K (1.7 s / 1.9 s) | ≈209K (≈52.5 s) | ≈9.3M (≈39 min) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto), target grid** + MC | 16K (4.4 s) | ≈23.6M (≈99 min) | ≈110.4M (≈7.7 h) |
-| **hybrid (auto), target grid** + Sobol | 8K (2.6 s / 2.9 s) | ≈834K (≈210.4 s) | ≈37.1M (≈2.6 h) |
-| **hybrid (auto), target continuous → δ** + MC | 16K (4.6 s) | ≈23.6M (≈109 min) | ≈110.4M (≈8.5 h) |
-| **hybrid (auto), target continuous → δ** + Sobol | 8K (2.6 s / 2.8 s) | ≈834K (≈209.4 s) | ≈37.1M (≈2.6 h) |
+| **auto-select, target grid** + MC | 16K (4.4 s) | ≈23.6M (≈99 min) | ≈110.4M (≈7.7 h) |
+| **auto-select, target grid** + Sobol | 8K (2.6 s / 2.9 s) | ≈834K (≈210.4 s) | ≈37.1M (≈2.6 h) |
+| **auto-select, target continuous → δ** + MC | 16K (4.6 s) | ≈23.6M (≈109 min) | ≈110.4M (≈8.5 h) |
+| **auto-select, target continuous → δ** + Sobol | 8K (2.6 s / 2.8 s) | ≈834K (≈209.4 s) | ≈37.1M (≈2.6 h) |
 | δ-correction + MC | 16K (4.6 s) | ≈23.6M (≈109 min) | ≈110.4M (≈8.5 h) |
 | δ-correction + Sobol | 8K (2.6 s / 2.8 s) | ≈834K (≈209.4 s) | ≈37.1M (≈2.6 h) |
 
@@ -359,36 +360,36 @@ Target: **continuous** (reference dV/dS0 +0.6324, dV/dv0 -6.4014, dV/dtheta -5.5
 | | dV/dS0 | dV/dv0 | dV/dtheta |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto), target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| **hybrid (auto), target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 16K (0.19 s) | ≈13.7M (≈185.3 s) | ≈77.6M (≈17 min) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 2K (0.04 s / 0.28 s) | ≈11.4M (≈155.3 s) | ≈27.3M (≈370.9 s) |
+| **auto-select, target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| **auto-select, target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 16K (0.19 s) | ≈13.7M (≈185.3 s) | ≈77.6M (≈17 min) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 2K (0.04 s / 0.28 s) | ≈11.4M (≈155.3 s) | ≈27.3M (≈370.9 s) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto), target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| **hybrid (auto), target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 16K (0.19 s) | ≈54.8M (≈12 min) | ≈310.2M (≈70 min) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 8K (0.11 s / 0.34 s) | ≈45.7M (≈10 min) | ≈109.2M (≈25 min) |
+| **auto-select, target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| **auto-select, target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 16K (0.19 s) | ≈54.8M (≈12 min) | ≈310.2M (≈70 min) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 8K (0.11 s / 0.34 s) | ≈45.7M (≈10 min) | ≈109.2M (≈25 min) |
 
 ### Timer option, xi = 0.5, 208 steps
 
-Hybrid, target continuous: Hill index of the event-time term 1.26 -> **delta (fallback)**.
+Automatic selection, target continuous: Hill index of the event-time term 1.26 -> **delta (fallback)**.
 
 Target: **grid** (reference dV/dS0 +0.6260, dV/dv0 -7.0337, dV/dtheta -9.7584)
 
 | | dV/dS0 | dV/dv0 | dV/dtheta |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto), target grid** + MC | 8K (32.8 s) | ≈3.3M (≈4.1 h) | ≈7.7M (≈9.4 h) |
-| **hybrid (auto), target grid** + Sobol | 2K (16.1 s / 26.2 s) | ≈115K (≈498.7 s) | ≈1.6M (≈111 min) |
-| **hybrid (auto), target continuous → δ** + MC | 8K (33.7 s) | ≈3.3M (≈3.9 h) | ≈7.7M (≈9.0 h) |
-| **hybrid (auto), target continuous → δ** + Sobol | 2K (16.1 s / 26.1 s) | ≈115K (≈493.5 s) | ≈1.6M (≈110 min) |
+| **auto-select, target grid** + MC | 8K (32.8 s) | ≈3.3M (≈4.1 h) | ≈7.7M (≈9.4 h) |
+| **auto-select, target grid** + Sobol | 2K (16.1 s / 26.2 s) | ≈115K (≈498.7 s) | ≈1.6M (≈111 min) |
+| **auto-select, target continuous → δ** + MC | 8K (33.7 s) | ≈3.3M (≈3.9 h) | ≈7.7M (≈9.0 h) |
+| **auto-select, target continuous → δ** + Sobol | 2K (16.1 s / 26.1 s) | ≈115K (≈493.5 s) | ≈1.6M (≈110 min) |
 | δ-correction + MC | 8K (33.7 s) | ≈3.3M (≈3.9 h) | ≈7.7M (≈9.0 h) |
 | δ-correction + Sobol | 2K (16.1 s / 26.1 s) | ≈115K (≈493.5 s) | ≈1.6M (≈110 min) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto), target grid** + MC | ≈37K (≈162.4 s) | ≈13.3M (≈16.3 h) | ≈30.7M (≈37.6 h) |
-| **hybrid (auto), target grid** + Sobol | 8K (32.4 s / 42.4 s) | ≈460K (≈33 min) | ≈6.2M (≈7.4 h) |
-| **hybrid (auto), target continuous → δ** + MC | ≈37K (≈154.9 s) | ≈13.3M (≈15.6 h) | ≈30.7M (≈35.9 h) |
-| **hybrid (auto), target continuous → δ** + Sobol | 8K (36.0 s / 46.0 s) | ≈460K (≈32 min) | ≈6.2M (≈7.3 h) |
+| **auto-select, target grid** + MC | ≈37K (≈162.4 s) | ≈13.3M (≈16.3 h) | ≈30.7M (≈37.6 h) |
+| **auto-select, target grid** + Sobol | 8K (32.4 s / 42.4 s) | ≈460K (≈33 min) | ≈6.2M (≈7.4 h) |
+| **auto-select, target continuous → δ** + MC | ≈37K (≈154.9 s) | ≈13.3M (≈15.6 h) | ≈30.7M (≈35.9 h) |
+| **auto-select, target continuous → δ** + Sobol | 8K (36.0 s / 46.0 s) | ≈460K (≈32 min) | ≈6.2M (≈7.3 h) |
 | δ-correction + MC | ≈37K (≈154.9 s) | ≈13.3M (≈15.6 h) | ≈30.7M (≈35.9 h) |
 | δ-correction + Sobol | 8K (36.0 s / 46.0 s) | ≈460K (≈32 min) | ≈6.2M (≈7.3 h) |
 
@@ -397,13 +398,13 @@ Target: **continuous** (reference dV/dS0 +0.6260, dV/dv0 -6.9827, dV/dtheta -9.9
 | | dV/dS0 | dV/dv0 | dV/dtheta |
 |---|---|---|---|
 | ***RMSE ≤ 1%*** | | | |
-| **hybrid (auto), target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| **hybrid (auto), target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 8K (0.63 s) | ≈6.5M (≈434.5 s) | ≈29.4M (≈33 min) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 2K (0.12 s / 10.2 s) | ≈4.8M (≈347.3 s) | ≈10.9M (≈13 min) |
+| **auto-select, target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| **auto-select, target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | 8K (0.63 s) | ≈6.5M (≈434.5 s) | ≈29.4M (≈33 min) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 2K (0.12 s / 10.2 s) | ≈4.8M (≈347.3 s) | ≈10.9M (≈13 min) |
 | ***RMSE ≤ 0.5%*** | | | |
-| **hybrid (auto), target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| **hybrid (auto), target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | ≈37K (≈2.5 s) | ≈26.0M (≈29 min) | ≈117.7M (≈2.2 h) |
-| event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 8K (0.63 s / 10.7 s) | ≈19.3M (≈23 min) | ≈43.7M (≈51 min) |
+| **auto-select, target continuous** + MC | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| **auto-select, target continuous** + Sobol | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) | tails too heavy: falls back to δ (grid target, table above) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + MC | ≈37K (≈2.5 s) | ≈26.0M (≈29 min) | ≈117.7M (≈2.2 h) |
+| hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature) + Sobol | 8K (0.63 s / 10.7 s) | ≈19.3M (≈23 min) | ≈43.7M (≈51 min) |
 

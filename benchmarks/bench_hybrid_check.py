@@ -11,7 +11,7 @@ import os, sys, io, json, contextlib, warnings
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")); sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "examples"))
 import numpy as np
-from auto_hybrid import AutoHybridDriver
+from auto_select import AutoSelectDriver as AutoHybridDriver
 from correction_driver_vec2 import CorrectionDriverVec2
 from rqmc import CorrectionDriverRQMC
 

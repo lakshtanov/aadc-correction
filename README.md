@@ -1,21 +1,25 @@
 # aadc-correction
 
 Monte Carlo Greeks of discontinuous payoffs (barriers, digitals, autocallables, defaults, collateral) on an AAD tape
-(AADC), **without smoothing and without tuning**. A **hybrid driver** looks at the tape, recognises the families of
-discontinuities and applies to each the method that is exact for it and cheapest:
-- the **δ-correction** of this repository;
-- the exact integration of a default threshold (the **coin**);
-- the **event-time correction of Kovalov & Naumann**;
-- calibrated smoothing or a bump where neither pays off.
+(AADC). The repository contains several methods and a driver that chooses among them:
 
-Every benchmark below prints the hybrid against all the other methods.
+- the **δ-correction** of this repository — unbiased for the grid model, for any discontinuity recorded on the tape;
+  with the **coin**, the exact integration of an exponential default threshold;
+- the **hybrid** — the δ-correction combined with the **event-time correction of Kovalov & Naumann**: the event time
+  on accumulators crossing a threshold over many steps (one term per event instead of one root per step), δ on all
+  other discontinuities, in one estimator;
+- the baselines **smoothing** and the **CRN bump**, and Naumann's **GVA** (local and integral) for comparison;
+- **automatic method selection** (`auto_select.py`): it recognises the families of discontinuities on the tape and
+  picks a method; a version that races the methods on calibration paths is in progress.
+
+Every benchmark below prints all the methods side by side: [which method is fastest](#which-method-is-fastest).
 
 **Contents:**
 - [Quick start](#quick-start)
-- [The hybrid method](#the-hybrid-method)
-- [The δ-correction](#component-1-the-δ-correction)
-- [The event-time correction of Kovalov & Naumann](#component-2-the-event-time-correction-kovalov--naumann)
-- [Smoothing and bump](#component-3-calibrated-smoothing-and-the-crn-bump)
+- [The δ-correction](#the-δ-correction)
+- [The hybrid: δ + the event time of Kovalov & Naumann](#the-hybrid-δ--the-event-time-of-kovalov--naumann)
+- [Smoothing and the CRN bump](#smoothing-and-the-crn-bump)
+- [Automatic method selection](#automatic-method-selection)
 - [Quasi-Monte Carlo](#quasi-monte-carlo)
 - [Benchmarks](#benchmarks)
 - [Examples](#examples)
@@ -24,11 +28,13 @@ Every benchmark below prints the hybrid against all the other methods.
 - [References](#references)
 
 Documents:
-- [docs/hybrid.md](docs/hybrid.md) — the hybrid;
-- [docs/correction_details.md](docs/correction_details.md) — solver, coins, QMC in detail;
+- [docs/correction_details.md](docs/correction_details.md) — the δ-correction: solver, coins, QMC in detail;
+- [docs/hybrid.md](docs/hybrid.md) — the hybrid δ + event time;
 - [docs/comparison_kovalov_naumann.md](docs/comparison_kovalov_naumann.md) — the Kovalov–Naumann methods;
+- [docs/auto_select.md](docs/auto_select.md) — automatic method selection;
 - [docs/accuracy_tables.md](docs/accuracy_tables.md) — all tables;
 - [docs/methodology.md](docs/methodology.md) — references, rules, checks;
+- [docs/performance.md](docs/performance.md) — vectorisation, threads, cost against one AAD pass;
 - [results/README.md](results/README.md) — the raw outputs behind every number.
 
 ## Quick start
@@ -43,40 +49,17 @@ python examples/example_cva_csa.py              # path-dependent discontinuities
 fn = aadc.Functions(); fn.start_recording(register_switches=aadc.SWITCH_JUMP)
 # ... pricing code with aadc.iif(S > B, ...) -- unchanged ...
 fn.stop_recording()
-from auto_hybrid import AutoHybridDriver
-drv = AutoHybridDriver(fn, payoff, z_args, theta_args)      # target="discrete" (grid model) by default
-drv.precompute_directions(theta_values)                     # families, choice: drv.families, drv.choice
-greeks = drv.run(Z)["total"]                                # Z: (paths, inputs) normals, MC or Sobol
+from correction_driver_vec2 import CorrectionDriverVec2      # the δ-correction
+drv = CorrectionDriverVec2(fn, payoff, z_args, theta_args)
+drv.precompute_directions(theta_values)
+greeks = drv.run(Z)["total"]                                  # Z: (paths, inputs) normals, MC or Sobol
+# or let the driver choose the method:
+from auto_select import AutoSelectDriver
+sel = AutoSelectDriver(fn, payoff, z_args, theta_args)       # target="discrete" (grid model) by default
+sel.precompute_directions(theta_values)                      # sel.families, sel.choice
 ```
 
-## The hybrid method
-
-1. **Record** the pricing once with the AADC switch registry. Every comparison $`a>b`$ gives a switch function
-   $`g=a-b`$, every `max`/`min` a kink.
-2. **Detect the families** of discontinuities on 64 pilot paths, with no markup of the pricing code:
-
-   | family | signature | examples |
-   |---|---|---|
-   | coin | an input normal that only selects the branch of its comparisons | default by intensity, $`E=-\log\Phi(-z_E)`$ |
-   | chain | $`g_1\le g_2\le\dots\le g_N`$ on every pilot path: an accumulator against one threshold | variance budget of a timer option |
-   | multi-root | $`u\mapsto g(z+uv)`$ crosses zero several times | margin calls of a CSA |
-   | cascade | crossing $`g_i`$ makes other switch functions jump | alive flags, collateral |
-   | dated | one crossing per line | barriers, coupons, autocalls on dates |
-
-3. **Choose the method per family**, for the requested target. The target is either the derivative of the grid model (`"discrete"`, a contractual schedule) or of the continuous event time (`"continuous"`, e.g. a default).
-
-   | family | method |
-   |---|---|
-   | coin | exact integration over the coin: closed-form root and weight |
-   | dated, cascade, short chain | δ-correction (one root per path and switch; cascades are part of the jump) |
-   | multi-root | δ-correction over every crossing (partition of unity along the line) — or, when that needs many roots per path, **calibrated smoothing** or a **CRN bump** (at most 4 Greeks), whichever reaches the target accuracy in less time |
-   | long chain, target `"continuous"` | event-time correction of Kovalov & Naumann, 2nd order (1-D quadrature) — unless its pilot tail index is below 2.3 (infinite variance), then δ |
-
-4. **Run** with MC or scrambled Sobol (rotation from the tape). Sampling and replays are vectorised and compiled.
-
-The decision and its reasons are in `drv.choice`; the families in `drv.families`. Details: [docs/hybrid.md](docs/hybrid.md).
-
-## Component 1: the δ-correction
+## The δ-correction
 
 For $`F=P\,\mathbb 1\{g>0\}`$ (and any composition of indicators) the Greek is the pathwise derivative plus a boundary term. For each path, the normals are written as $`Z=u\,v+w`$ along a fixed direction $`v`$, and the boundary is the root $`u^*`$ of $`g(u^*v+w)=0`$:
 
@@ -96,7 +79,13 @@ How the driver finds the boundary and the jump:
 
 Every pair is solved (no screening); the counters `newton_unconverged`, `newton_far`, `jump_unresolved`, `jump_cascade`, `fake_root`, `roots_found` are returned. Unbiased for the grid model; checked against bumps on every benchmark. Details and measurements: [docs/correction_details.md](docs/correction_details.md).
 
-## Component 2: the event-time correction (Kovalov & Naumann)
+## The hybrid: δ + the event time of Kovalov & Naumann
+
+One estimator, two techniques: for an event "an accumulator crosses a threshold" over many steps (a default by
+intensity, the variance budget of a timer option) the **event-time term** of Kovalov & Naumann — one term per event
+instead of one root per step; for every other discontinuity (dates, coupons, autocalls) the **δ-correction**.
+Implementation: `event_time.py` (`EventTimeDriver`, `AccumulatorEvent`; the δ part is `CorrectionDriverVec2`).
+Details and where it wins: [docs/hybrid.md](docs/hybrid.md).
 
 For an event "accumulator $`A_t=\int_0^ta_sds`$ reaches a threshold", the pathwise derivative misses the motion of the event time $`\tau`$. On the grid, with $`A`$ linear inside the step,
 
@@ -113,21 +102,48 @@ and the value paid at the event changes by $`\partial_\theta\tau`$ times the gen
 
 One term per event replaces one root per step. It targets the **continuous** event time; on a discrete schedule it differs from the grid model by $`\approx c/\sqrt N`$.
 
-The term carries $`1/a`$, so for a CIR-type rate the tail index is $`1+\nu`$, $`\nu=2\kappa\theta/\xi^2`$: the variance is infinite for $`\nu<1`$. The module measures it (Hill index), and the hybrid falls back to δ.
+The term carries $`1/a`$, so for a CIR-type rate the tail index is $`1+\nu`$, $`\nu=2\kappa\theta/\xi^2`$: the variance is infinite for $`\nu<1`$. The module measures it (Hill index); the automatic selection then falls back to δ.
 
 Implementation: `event_time.py` (`EventTimeDriver`, `AccumulatorEvent`). Mathematics and comparisons, including Naumann's GVA (local and integral): [docs/comparison_kovalov_naumann.md](docs/comparison_kovalov_naumann.md).
 
-## Component 3: calibrated smoothing and the CRN bump
+## Smoothing and the CRN bump
 
-Where the correction needs many roots per path — dozens of coupled discontinuities per path, as with the collateral of a CSA — its cost per path explodes, while the jumps are small. The hybrid then compares two alternatives:
+- **Smoothing.** The product supplies `smooth_tape(eps)`: the same pricing with every comparison replaced by a logistic
+  of width ε. Biased; ε must be calibrated against an unbiased reference.
+- **CRN central bump.** Two replays per Greek with common random numbers; the step is chosen per Greek (bias
+  $`(g(2h)-g(h))/3`$, variance $`\propto1/h`$ for a discontinuous payoff).
 
-- **Smoothing.** The product supplies `smooth_tape(eps)`: the same pricing with every comparison replaced by a logistic.
-  - ε is calibrated on $`2^{16}`$ common paths: a weighted fit $`S(\varepsilon)=G+c\,\varepsilon`$ gives the bias.
-  - The ε with the fewest paths to the target is taken.
-- **CRN central bump.** At most 4 Greeks.
-  - The step is chosen per Greek: bias $`(g(2h)-g(h))/3`$, variance $`\propto1/h`$.
+## Automatic method selection
 
-The one with less time to the target accuracy is used; the calibration cost is reported. Rules: [docs/methodology.md](docs/methodology.md).
+`auto_select.AutoSelectDriver` (formerly `auto_hybrid.AutoHybridDriver`; the old name still works).
+
+1. **Record** the pricing once with the AADC switch registry. Every comparison $`a>b`$ gives a switch function
+   $`g=a-b`$, every `max`/`min` a kink.
+2. **Detect the families** of discontinuities on 64 pilot paths, with no markup of the pricing code:
+
+   | family | signature | examples |
+   |---|---|---|
+   | coin | an input normal that only selects the branch of its comparisons | default by intensity, $`E=-\log\Phi(-z_E)`$ |
+   | chain | $`g_1\le g_2\le\dots\le g_N`$ on every pilot path: an accumulator against one threshold | variance budget of a timer option |
+   | multi-root | $`u\mapsto g(z+uv)`$ crosses zero several times | margin calls of a CSA |
+   | cascade | crossing $`g_i`$ makes other switch functions jump | alive flags, collateral |
+   | dated | one crossing per line | barriers, coupons, autocalls on dates |
+
+3. **Choose the method** (current rules, by family):
+
+   | family | method |
+   |---|---|
+   | coin | exact integration over the coin |
+   | dated, cascade, short chain | δ-correction |
+   | long chain, target `"continuous"` | the hybrid (event time + δ), unless the pilot tail index of the event-time term is below 2.3, then δ |
+   | multi-root with many roots per path | calibrated smoothing or a CRN bump (at most 4 Greeks), whichever is faster on calibration paths |
+
+   These rules pick the method exact for each family, not the fastest: on several benchmarks another method is 2–11×
+   faster ([table](#which-method-is-fastest)). The race version measures every applicable method on calibration
+   paths, with the unbiased δ-correction as the referee for the bias of smoothing and of the bump, and keeps the
+   fastest (`race.py`, `benchmarks/bench_race.py`; results to follow).
+
+Details: [docs/auto_select.md](docs/auto_select.md).
 
 ## Quasi-Monte Carlo
 
@@ -135,7 +151,7 @@ The one with less time to the target accuracy is used; the calibration cost is r
 
 ## Benchmarks
 
-| | product | model | inputs per path | discontinuities | Greeks | hybrid chooses |
+| | product | model | inputs per path | discontinuities | Greeks | selection by rules |
 |---|---|---|---|---|---|---|
 | B1 | down-and-out call, 50 dates; S0 = 100, K = 90, B = 80, T = 1 | GBM, σ = 0.25 | 50 | 50 dated barrier checks | ∂S0, ∂σ | δ |
 | B2 | 3-asset worst-of Phoenix: 8 quarterly dates, coupon 5% if worst > 70%, autocall if worst > 100%, T = 2 | Heston (drift-implicit $`\sqrt v`$) | 48 | 31 (coupons, autocalls, worst-of kinks) | ∂S1, ∂S3, ∂ξ1, ∂κ1 | δ (7 cascade sources) |
@@ -148,36 +164,42 @@ The one with less time to the target accuracy is used; the calibration cost is r
 ### Which method is fastest
 
 Time per estimate to reach an RMSE of 1% and of 0.5% on **all** Greeks of the benchmark (wall clock, at most 10 cores;
-for each method the better of MC and Sobol, Sobol including its one-off pilot). The correction, smoothing and the
-Kovalov–Naumann methods give every Greek in one run; the bump needs a pair of replays per Greek, summed over the Greeks.
-The fastest method of each row is in bold.
+for each method the better of MC and Sobol; Sobol always including its one-off pilot of the rotation). The
+δ-correction, the hybrid, smoothing and GVA give every Greek in one run; the bump needs a pair of replays per Greek,
+summed over the Greeks. The fastest method of each row is in bold. Last column: what the automatic selection (the race)
+picks for 1%, and the measured time of that choice.
 
-| benchmark (Greeks) | accuracy | δ-correction | smoothing (best ε) | Kovalov–Naumann (best variant) | CRN bump | **fastest** | hybrid today |
-|---|---|---|---|---|---|---|---|
-| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | 0.54 s (Sobol) | 3.8 s (GVA-integral, Sobol) | **0.43 s (MC)** | **bump** | δ: 0.81 s (2× slower) |
-|  | 0.5% | **1.3 s (Sobol)** | 4.1 s (Sobol) | 15.3 s (GVA-integral, Sobol) | 1.7 s (MC) | **δ** | δ: 1.3 s |
-| B2 Phoenix (Heston) (4) | 1% | 16.3 s (Sobol) | **1.5 s (Sobol)** | 2 min (GVA-local, Sobol) | 16.2 s (MC) | **smoothing** | δ: 16.3 s (11× slower) |
-|  | 0.5% | 2 min (Sobol) | **16.4 s (Sobol)** | 8 min (GVA-local, Sobol) | 1 min (MC) | **smoothing** | δ: 2 min (6× slower) |
-| B3 barrier (GBM+HW) (4) | 1% | 6.4 s (Sobol) | **0.69 s (Sobol)** | 10.0 s (GVA-integral, Sobol) | 10.9 s (MC) | **smoothing** | δ: 6.4 s (9× slower) |
-|  | 0.5% | 13.6 s (Sobol) | **1.4 s (Sobol)** | 58.6 s (GVA-local, Sobol) | 43.8 s (MC) | **smoothing** | δ: 13.6 s (10× slower) |
-| B4 credit autocall (3) | 1% | **20.4 s (Sobol)** | not reached | 25.2 s (event time, 2nd order (quadrature), Sobol) | 2 min (MC) | **δ** | δ: 20.4 s |
-|  | 0.5% | **1 min (Sobol)** | not reached | not reached | 6 min (MC) | **δ** | δ: 1 min |
-| B5 range accrual (LGM) (3) | 1% | 32.7 s (MC) | 2 min (Sobol) | 7.5 s (event time, 1st order (drift), Sobol) | **4.6 s (MC)** | **bump** | δ: 32.7 s (7× slower) |
-|  | 0.5% | 55.3 s (Sobol) | 12 min (Sobol) | **7.5 s (event time, 1st order (drift), Sobol)** | 18.4 s (MC) | **K–N** | δ: 55.3 s (7× slower) |
-| B6 CVA with CSA (3) | 1% | 1.3 h (Sobol) | **0.72 s (MC)** | not run | 0.78 s (Sobol) | **smoothing** | bump: 0.78 s |
-|  | 0.5% | 5.2 h (Sobol) | not reached | not run | **7.6 s (Sobol)** | **bump** | bump: 7.6 s |
+| benchmark (Greeks) | accuracy | δ-correction | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** | automatic selection |
+|---|---|---|---|---|---|---|---|---|
+| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | n/a | 0.54 s (Sobol) | 3.9 s (GVA-integral, Sobol) | **0.43 s (MC)** | **bump** | smoothing ε=0.1, Sobol: 0.54 s |
+|  | 0.5% | **1.3 s (Sobol)** | n/a | 4.1 s (Sobol) | 15.4 s (GVA-integral, Sobol) | 1.7 s (MC) | **δ-correction** |  |
+| B2 Phoenix (Heston) (4) | 1% | 16.3 s (Sobol) | n/a | **1.5 s (Sobol)** | 2 min (GVA-local, Sobol) | 16.2 s (MC) | **smoothing** | smoothing, ε per Greek, MC: 1.5 s |
+|  | 0.5% | 2 min (Sobol) | n/a | **16.4 s (Sobol)** | 8 min (GVA-local, Sobol) | 1 min (MC) | **smoothing** |  |
+| B3 barrier (GBM + Hull–White) (4) | 1% | 6.4 s (Sobol) | n/a | **0.69 s (Sobol)** | 10.2 s (GVA-integral, Sobol) | 10.9 s (MC) | **smoothing** | δ-correction, Sobol: 6.4 s |
+|  | 0.5% | 13.6 s (Sobol) | n/a | **1.4 s (Sobol)** | 59.1 s (GVA-local, Sobol) | 43.8 s (MC) | **smoothing** |  |
+| B4 credit autocallable (3) | 1% | **20.4 s (Sobol)** | 37.2 s (2nd order (quadrature), Sobol) | not reached | not reached | 2 min (MC) | **δ-correction** | δ-correction, Sobol: 20.4 s |
+|  | 0.5% | **1 min (Sobol)** | not reached | not reached | not reached | 6 min (MC) | **δ-correction** |  |
+| B5 range accrual (LGM) (3) | 1% | 32.7 s (MC) | 51.7 s (2nd order (Stein), MC) | 2 min (Sobol) | not reached | **4.6 s (MC)** | **bump** | δ-correction, Sobol: 55.3 s |
+|  | 0.5% | 55.3 s (Sobol) | 57.4 s (1st order (drift), Sobol) | 12 min (Sobol) | not reached | **18.4 s (MC)** | **bump** |  |
+| B6 CVA with a CSA (3) | 1% | 1.3 h (Sobol) | n/a | **0.72 s (MC)** | not run | 0.78 s (Sobol) | **smoothing** | CRN bump, MC: 2.4 s |
+|  | 0.5% | 5.2 h (Sobol) | n/a | not reached | not run | **7.6 s (Sobol)** | **bump** |  |
 
-- **No method wins everywhere.** The δ-correction is fastest on the credit autocallable (smoothing cannot reach 1% at
-  all) and on the GBM barrier at 0.5%; smoothing on the Phoenix, the Hull–White barrier and the CSA at 1%; the bump on
-  the GBM barrier at 1%, the range accrual at 1% and the CSA at 0.5%; the event time of Kovalov–Naumann on the range
-  accrual at 0.5%.
-- **The hybrid today picks by the type of discontinuity, not by measured cost** (last column): it is the fastest on the
-  credit autocallable and the CSA, and 2–11× slower than the best method elsewhere. A version that races the applicable
-  methods on calibration paths and keeps the fastest — with the unbiased correction as the referee for the bias of
-  smoothing and of the bump — is in progress.
+- **No method wins everywhere.** The δ-correction is fastest on the credit autocallable (smoothing and GVA cannot reach
+  1% at all) and on the GBM barrier at 0.5%; smoothing (with the best ε) on the Phoenix, the Hull–White barrier and the
+  CSA at 1%; the bump on the GBM barrier and the range accrual at 1%, the range accrual and the CSA at 0.5%. The hybrid
+  δ + event time applies where an accumulator crosses a threshold (B4, B5, the timer); on B4 and B5 the coin of the
+  δ-correction is cheaper, on the timer the hybrid is the method ([docs/hybrid.md](docs/hybrid.md)).
+- **The automatic selection (race)** measures every applicable method on calibration paths, with the δ-correction as
+  the unbiased referee for the bias of smoothing and of the bump, and picks the fastest forecast. It picks the fastest
+  method or one within 1.3× on B1, B2 and B4; it is 3.4× slower on B6 and 9× slower on B3 (it underestimates the
+  cost of the δ-correction there); on B5 it picks the δ-correction with Sobol (55 s), 12× slower than the fixed-step
+  bump of the table — whose step bias the table does not count and the race does (its forecast for the bump: 58 s). Its calibration costs 40–470 s: it pays
+  when it is reused (the same product priced daily). Details: [docs/auto_select.md](docs/auto_select.md), raw outputs
+  `results/race/`.
 - Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour); the bump of B1–B5 has a fixed
-  step whose bias is not counted (B6: steps tuned per Greek, bias counted). Timer option (accumulator over many steps):
-  [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script: `benchmarks/make_summary_table.py`.
+  step whose bias is not counted (B6: steps tuned per Greek, bias counted). Timer option:
+  [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script:
+  `benchmarks/make_summary_table.py <inputs> markdown`.
 
 All tables (1% and 0.5%, all Greeks, every method incl. the Kovalov–Naumann variants and GVA): [docs/accuracy_tables.md](docs/accuracy_tables.md). How the references, the cells and the times are defined, and the checks behind them: [docs/methodology.md](docs/methodology.md). Raw outputs and the exact commands: [results/README.md](results/README.md).
 

@@ -1,0 +1,476 @@
+{
+ "lgm": {
+  "names": [
+   "dV/dR0",
+   "dV/dsigma_r",
+   "dV/dlambda0"
+  ],
+  "G": [
+   -101.84149425257769,
+   -160.78926863873508,
+   -37.44402910140602
+  ],
+  "best": {
+   "method": "delta",
+   "source": "Sobol",
+   "time": 52.67567517636605,
+   "N": [
+    38.38608357095139,
+    44.88074608367785,
+    6.622875825973582
+   ],
+   "bias_rel": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "t_path": 0.07428970291512087,
+   "calib": 188.44677981734276,
+   "setup": 10.38803294301033
+  },
+  "per_method": {
+   "delta": [
+    52.67567517636605,
+    "delta, Sobol"
+   ],
+   "event time (Kovalov-Naumann), 2nd order": [
+    52.96306820390079,
+    "event time (Kovalov-Naumann), 2nd order, Sobol"
+   ],
+   "bump": [
+    58.40156003773972,
+    "bump, step per Greek, Sobol"
+   ]
+  },
+  "calibration": 473.21052001416683,
+  "pilot": 49.341497883200645,
+  "table": [
+   {
+    "method": "delta",
+    "source": "MC",
+    "time": 299.9447519707847,
+    "N": [
+     69.10086781550363,
+     1731.3124465418907,
+     551.4387229272993
+    ],
+    "bias_rel": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "t_path": 0.17324703728081658,
+    "calib": 188.44677981734276,
+    "setup": 10.38803294301033
+   },
+   {
+    "method": "delta",
+    "source": "Sobol",
+    "time": 52.67567517636605,
+    "N": [
+     38.38608357095139,
+     44.88074608367785,
+     6.622875825973582
+    ],
+    "bias_rel": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "t_path": 0.07428970291512087,
+    "calib": 188.44677981734276,
+    "setup": 10.38803294301033
+   },
+   {
+    "method": "smoothing eps=0.3",
+    "source": "MC",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     13937.048345683355,
+     Infinity
+    ],
+    "bias_rel": [
+     0.048304507978472196,
+     0.0,
+     1.0087111018533146
+    ],
+    "t_path": 2.278572401337442e-05,
+    "calib": 9.45563006401062,
+    "setup": 0.0
+   },
+   {
+    "method": "smoothing eps=0.3",
+    "source": "Sobol",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     3143.4123414790683,
+     Infinity
+    ],
+    "bias_rel": [
+     0.048304507978472196,
+     0.0,
+     1.0087111018533146
+    ],
+    "t_path": 5.125598936501774e-05,
+    "calib": 9.45563006401062,
+    "setup": 0.0
+   },
+   {
+    "method": "smoothing eps=1",
+    "source": "MC",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     11223.596311049414,
+     Infinity
+    ],
+    "bias_rel": [
+     0.04979694150189593,
+     0.0,
+     0.8044716000852143
+    ],
+    "t_path": 2.3379009689961094e-05,
+    "calib": 9.230086743831635,
+    "setup": 0.0
+   },
+   {
+    "method": "smoothing eps=1",
+    "source": "Sobol",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     1087.569791241375,
+     Infinity
+    ],
+    "bias_rel": [
+     0.04979694150189593,
+     0.0,
+     0.8044716000852143
+    ],
+    "t_path": 4.977130347469938e-05,
+    "calib": 9.230086743831635,
+    "setup": 0.0
+   },
+   {
+    "method": "smoothing eps=2",
+    "source": "MC",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     Infinity,
+     9451499.069642592
+    ],
+    "bias_rel": [
+     0.034098307145904345,
+     0.032352748191706575,
+     0.0
+    ],
+    "t_path": 2.0114110611757496e-05,
+    "calib": 9.176563337445259,
+    "setup": 0.0
+   },
+   {
+    "method": "smoothing eps=2",
+    "source": "Sobol",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     Infinity,
+     11038072.168456653
+    ],
+    "bias_rel": [
+     0.034098307145904345,
+     0.032352748191706575,
+     0.0
+    ],
+    "t_path": 4.999648608645657e-05,
+    "calib": 9.176563337445259,
+    "setup": 0.0
+   },
+   {
+    "method": "smoothing eps=5",
+    "source": "MC",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     Infinity,
+     5035603.479387726
+    ],
+    "bias_rel": [
+     0.013890553388212868,
+     0.22372620298908763,
+     0.0
+    ],
+    "t_path": 2.1637876216118457e-05,
+    "calib": 9.095703780651093,
+    "setup": 0.0
+   },
+   {
+    "method": "smoothing eps=5",
+    "source": "Sobol",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     Infinity,
+     518204.58201742853
+    ],
+    "bias_rel": [
+     0.013890553388212868,
+     0.22372620298908763,
+     0.0
+    ],
+    "t_path": 4.9221291374124124e-05,
+    "calib": 9.095703780651093,
+    "setup": 0.0
+   },
+   {
+    "method": "bump r=0.003",
+    "source": "MC",
+    "time": Infinity,
+    "N": [
+     90999.52135346699,
+     45492.73312923043,
+     Infinity
+    ],
+    "bias_rel": [
+     0.0,
+     0.0,
+     1.00487815019719
+    ],
+    "t_path": 5.107293509354349e-05,
+    "calib": 3.9797953367233276,
+    "setup": 0.0
+   },
+   {
+    "method": "bump r=0.003",
+    "source": "Sobol",
+    "time": Infinity,
+    "N": [
+     38720.57889392418,
+     9938.776102094731,
+     Infinity
+    ],
+    "bias_rel": [
+     0.0,
+     0.0,
+     1.00487815019719
+    ],
+    "t_path": 7.653455759282224e-05,
+    "calib": 3.9797953367233276,
+    "setup": 0.0
+   },
+   {
+    "method": "bump r=0.01",
+    "source": "MC",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     24499.09141946225,
+     Infinity
+    ],
+    "bias_rel": [
+     0.02782313362680991,
+     0.0,
+     1.008875336613277
+    ],
+    "t_path": 4.9727517762221396e-05,
+    "calib": 4.388078197836876,
+    "setup": 0.0
+   },
+   {
+    "method": "bump r=0.01",
+    "source": "Sobol",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     5177.186451063336,
+     Infinity
+    ],
+    "bias_rel": [
+     0.02782313362680991,
+     0.0,
+     1.008875336613277
+    ],
+    "t_path": 8.684700733283535e-05,
+    "calib": 4.388078197836876,
+    "setup": 0.0
+   },
+   {
+    "method": "bump r=0.03",
+    "source": "MC",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     Infinity,
+     14461450.75172166
+    ],
+    "bias_rel": [
+     0.054081881914599415,
+     0.011647491085742031,
+     0.0
+    ],
+    "t_path": 5.226278517511673e-05,
+    "calib": 4.176720067858696,
+    "setup": 0.0
+   },
+   {
+    "method": "bump r=0.03",
+    "source": "Sobol",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     Infinity,
+     7317084.294470293
+    ],
+    "bias_rel": [
+     0.054081881914599415,
+     0.011647491085742031,
+     0.0
+    ],
+    "t_path": 8.112351642921566e-05,
+    "calib": 4.176720067858696,
+    "setup": 0.0
+   },
+   {
+    "method": "bump r=0.1",
+    "source": "MC",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     11525.071315027179,
+     3789550.8318055985
+    ],
+    "bias_rel": [
+     0.036633039028113955,
+     0.0,
+     0.0
+    ],
+    "t_path": 5.279013385006692e-05,
+    "calib": 4.1533753126859665,
+    "setup": 0.0
+   },
+   {
+    "method": "bump r=0.1",
+    "source": "Sobol",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     1646.8988093980374,
+     298446.9535364942
+    ],
+    "bias_rel": [
+     0.036633039028113955,
+     0.0,
+     0.0
+    ],
+    "t_path": 8.0697168232291e-05,
+    "calib": 4.1533753126859665,
+    "setup": 0.0
+   },
+   {
+    "method": "bump, Richardson (referee if delta is too costly)",
+    "source": "MC",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     13997.200750533506,
+     Infinity
+    ],
+    "bias_rel": [
+     0.018520624803129226,
+     0.0,
+     1.0088098330507926
+    ],
+    "t_path": 0.00020387675613164902,
+    "calib": 2.95002518594265,
+    "setup": 0.0
+   },
+   {
+    "method": "bump, Richardson (referee if delta is too costly)",
+    "source": "Sobol",
+    "time": Infinity,
+    "N": [
+     Infinity,
+     4464.690329775603,
+     Infinity
+    ],
+    "bias_rel": [
+     0.018520624803129226,
+     0.0,
+     1.0088098330507926
+    ],
+    "t_path": 0.00019243704882683234,
+    "calib": 2.95002518594265,
+    "setup": 0.0
+   },
+   {
+    "method": "event time (Kovalov-Naumann), 2nd order",
+    "source": "MC",
+    "time": 325.4441062485263,
+    "N": [
+     69.10086781550363,
+     1731.3124465418907,
+     445.3737513422955
+    ],
+    "bias_rel": [
+     0.0,
+     0.0,
+     0.0009938963628428757
+    ],
+    "t_path": 0.18797537492355332,
+    "calib": 205.29126542806625,
+    "setup": 0.0
+   },
+   {
+    "method": "event time (Kovalov-Naumann), 2nd order",
+    "source": "Sobol",
+    "time": 52.96306820390079,
+    "N": [
+     38.38608357095139,
+     44.88074608367785,
+     31.358182708502753
+    ],
+    "bias_rel": [
+     0.0,
+     0.0,
+     0.0009938963628428757
+    ],
+    "t_path": 0.08069318442139775,
+    "calib": 205.29126542806625,
+    "setup": 0.0
+   },
+   {
+    "method": "bump, step per Greek",
+    "source": "MC",
+    "time": 68.43563944921033
+   },
+   {
+    "method": "smoothing, eps per Greek",
+    "source": "MC",
+    "time": Infinity,
+    "eps": [
+     "0.3",
+     "1",
+     "5"
+    ]
+   },
+   {
+    "method": "bump, step per Greek",
+    "source": "Sobol",
+    "time": 58.40156003773972
+   },
+   {
+    "method": "smoothing, eps per Greek",
+    "source": "Sobol",
+    "time": Infinity,
+    "eps": [
+     "0.3",
+     "1",
+     "5"
+    ]
+   }
+  ]
+ }
+}
