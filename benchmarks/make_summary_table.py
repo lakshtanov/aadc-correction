@@ -44,9 +44,9 @@ def fmt(t):
     return "—" if t is None else ("not reached" if t == INF else M.ftime(t))
 
 
-def summary(folder, prod):
+def summary(folder, prod, target=0.01):
     P = json.load(open(os.path.join(folder, f"paths_{prod}.json"))); names, G = P["names"], P["greek"]
-    K = len(names); rot = P.get("rotation_time_option_B", 0.0); tg = [0.01 * abs(g) for g in G]
+    K = len(names); rot = P.get("rotation_time_option_B", 0.0); tg = [target * abs(g) for g in G]
     out = dict(prod=prod, K=K)
     corr = {k: v for k, v in P["rows"].items() if not k.startswith("hybrid") and "option A" not in k}
     mc = [v for k, v in corr.items() if k.endswith("+ MC")][0]; sb = [v for k, v in corr.items() if k.endswith("+ Sobol")][0]
@@ -69,11 +69,14 @@ def summary(folder, prod):
     hyb_bump = (P.get("hybrid") or {}).get("choice", "").startswith("central bump")
     if not hyb_bump:                                   # B1-B5: per-Greek CRN bump
         b = P["bump"]; per = [(b["sd"][i] / tg[i]) ** 2 * b["time_per_path"][i] for i in range(K)]
-        out["bump_all"], out["bump_per_greek"] = sum(per), sum(per) / K
+        out["bump_all"], out["bump_per_greek"], out["bump_src"] = sum(per), sum(per) / K, "MC"
     else:                                              # B6: the hybrid's bump, steps tuned per Greek (RMSE incl. step bias)
-        hb = [v for k, v in P["rows"].items() if k.startswith("hybrid") and k.endswith("+ MC")][0]
-        hb = [M.with_rmse(r, r.get("R", P.get("R", 8)), G) for r in hb]
-        out["bump_all"] = max(t_biased(hb, i, tg[i], G)[1] for i in range(K)); out["bump_per_greek"] = out["bump_all"] / K
+        tb = []
+        for k_, v in P["rows"].items():                # MC and Sobol: the better of the two
+            if k_.startswith("hybrid"):
+                hb = [M.with_rmse(r, r.get("R", P.get("R", 8)), G) for r in v]
+                tb.append((max(t_biased(hb, i, tg[i], G)[1] for i in range(K)), k_.rsplit(" + ", 1)[1]))
+        out["bump_all"], out["bump_src"] = min(tb); out["bump_per_greek"] = out["bump_all"] / K
     c = min(out["corr_mc"], out["corr_sobol"])
     out["break_even"] = c / out["bump_per_greek"]
     return out
@@ -81,5 +84,6 @@ def summary(folder, prod):
 
 if __name__ == "__main__":
     folder = sys.argv[1]
-    rows = [summary(folder, p) for p in ("b1", "b2", "b3", "credit", "lgm", "cva_csa") if os.path.exists(os.path.join(folder, f"paths_{p}.json"))]
+    target = float(sys.argv[2]) if len(sys.argv) > 2 else 0.01
+    rows = [summary(folder, p, target) for p in ("b1", "b2", "b3", "credit", "lgm", "cva_csa") if os.path.exists(os.path.join(folder, f"paths_{p}.json"))]
     json.dump(rows, sys.stdout, indent=1, default=str)
