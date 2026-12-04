@@ -15,7 +15,7 @@ for f in sys.argv[2:]:
     ch = CH[f"xi{d['xi']}_N{d['nstep']}"]; fallback = ch["choice"].startswith("delta")
     refs = {"grid": rows["delta (grid) + Sobol"][-1], "continuous": rows["event-time 2nd order (continuous) + Sobol"][-1]}
     print(f"### Timer option, xi = {d['xi']}, {d['nstep']} steps\n")
-    print(f"Hybrid, target continuous: Hill index of the event-time term {ch['hill']:.2f} -> **{ch['choice']}**.\n")
+    print(f"Automatic selection, target continuous: Hill index of the event-time term {ch['hill']:.2f} -> **{ch['choice']}**.\n")
     for tgt_name, ref in refs.items():
         G = ref["mean"]; M.REF_SE = [s / math.sqrt(ref.get("R", d["R"])) for s in ref["std"]]
         print(f"Target: **{tgt_name}** (reference " + ", ".join(f"{n} {g:+.4f}" for n, g in zip(names, G)) + ")\n")
@@ -25,24 +25,24 @@ for f in sys.argv[2:]:
             for src in ("MC", "Sobol"):
                 extra = d["pilot"] if src == "Sobol" else 0.0
                 if tgt_name == "grid":
-                    lab, rr = "**hybrid (auto), target grid**", rows[f"auto, target grid + {src}"]
+                    lab, rr = "**auto-select, target grid**", rows[f"auto, target grid + {src}"]
                 elif fallback:
-                    print(f"| **hybrid (auto), target continuous** + {src} | " +
+                    print(f"| **auto-select, target continuous** + {src} | " +
                           " | ".join(["tails too heavy: falls back to δ (grid target, table above)"] * len(names)) + " |")
                     continue
                 else:
-                    lab, rr = "**hybrid (auto), target continuous**", rows[f"auto, target continuous + {src}"]
+                    lab, rr = "**auto-select, target continuous**", rows[f"auto, target continuous + {src}"]
                 print(f"| {lab} + {src} | " + " | ".join(M.cell_corr(rr, i, t * abs(G[i]), extra) for i in range(len(names))) + " |")
             if tgt_name == "grid" and fallback:
                 for src in ("MC", "Sobol"):
                     extra = d["pilot"] if src == "Sobol" else 0.0
                     rr = rows[f"delta (grid) + {src}"]          # bitwise the hybrid's rows (hybrid_choice.json)
-                    print(f"| **hybrid (auto), target continuous → δ** + {src} | " +
+                    print(f"| **auto-select, target continuous → δ** + {src} | " +
                           " | ".join(M.cell_corr(rr, i, t * abs(G[i]), extra) for i in range(len(names))) + " |")
             key = "delta (grid)" if tgt_name == "grid" else "event-time 2nd order (continuous)"
             for src in ("MC", "Sobol"):
                 extra = d["pilot"] if src == "Sobol" else 0.0
-                lab = "δ-correction" if tgt_name == "grid" else "event time (Kovalov–Naumann), 2nd order (1-D quadrature)"
+                lab = "δ-correction" if tgt_name == "grid" else "hybrid: δ + event time (Kovalov–Naumann), 2nd order (1-D quadrature)"
                 print(f"| {lab} + {src} | " + " | ".join(M.cell_corr(rows[f'{key} + {src}'], i, t * abs(G[i]), extra)
                                                       for i in range(len(names))) + " |")
         print()

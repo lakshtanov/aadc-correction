@@ -1337,5 +1337,7 @@
    }
   ]
  },
- "pilot_time": 3.139926493167877
+ "pilot_time": 3.139926493167877,
+ "pilot_time_event": 3.2408869862556458,
+ "pilot_note": "pilot_time: rotation of the product tape (GVA rows); pilot_time_event: rotation of the event tape (hybrid rows), median of 3, measured separately"
 }
