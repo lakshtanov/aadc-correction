@@ -10,7 +10,7 @@ Rules: every cell carries a number.
   * smoothing, GVA-local: RMSE including the bias against the corrected reference; the best eps (s) of the grid per
     Greek and target (an oracle in their favour) and the calibration cost = one estimate per eps at that N. Never
     reached: extrapolated from RMSE^2 = std^2 N_big/N + bias^2 if possible; "unreachable: bias >= x%" when the bias at
-    the largest N exceeds the target at 2 s.e.; "not reached by N (|mean-ref| ~ x%, not significant)" otherwise.
+    the largest N exceeds the target at 2 s.e.; "not reached by N (|mean-ref| ~ x%, not significantly above the target)" otherwise.
   * GVA-integral, event time: the same RMSE rule (they are biased or noisy in general).
 Usage: python benchmarks/make_accuracy_tables.py <folder with the JSON files> [b1 b2 b3 credit lgm] > accuracy_tables.md
 """
@@ -44,9 +44,11 @@ def cell_corr(rows, i, tgt, extra=0.0):
             tm = ftime(r["time"]) if extra == 0 else f"{ftime(r['time'])} / {ftime(r['time'] + extra)}"
             return ("≤" if j == 0 else "") + f"{fmt_n(r['N'])} ({tm})"
     r = rows[-1]; n_need = r["N"] * (r["std"][i] / tgt) ** 2
-    return f"≈{fmt_big(n_need)} (≈{ftime(r['time'] * n_need / r['N'] + extra)})"
+    rate = min(x["time"] / x["N"] for x in rows[-3:])          # per path: the best of the largest three N (load spikes)
+    return f"≈{fmt_big(n_need)} (≈{ftime(rate * n_need + extra)})"
 
 
+SMOOTH_BRIDGE = {"b1", "b2", "b3"}     # products whose smoothing + Sobol used the Brownian bridge (bench_smoothing_paths.py)
 REF_SE = None          # standard errors of the reference Greeks (set per table): part of every significance test
 
 
@@ -54,9 +56,9 @@ def cell_rmse(rows, i, tgt, ref, calib_label):
     ok = [r for r in rows if r["rmse"][i] <= tgt]
     if ok:
         b = min(ok, key=lambda r: (r["N"], r["time"]))
-        calib = sum(r["time"] for r in rows if r["N"] == b["N"])
+        calib = sum({r.get("eps"): r["time"] for r in rows if r["N"] == b["N"]}.values())   # one run per distinct eps
         lab = f"; {calib_label} {ftime(calib)}" if len({r.get("eps") for r in rows}) > 1 else ""
-        return ("≤" if b["N"] == min(r["N"] for r in rows) else "") + f"{fmt_n(b['N'])} ({ftime(b['time'])}{lab})"
+        return ("≤" if b["N"] == min(r["N"] for r in rows) else "") + f"{fmt_n(b['N'])} ({ftime(b['time'] + b.get('pilot', 0.0))}{lab})"
     best, floors, weak = None, [], []
     for e in sorted({r.get("eps", 0.0) for r in rows}):
         big = max((r for r in rows if r.get("eps", 0.0) == e), key=lambda r: r["N"])
@@ -67,16 +69,17 @@ def cell_rmse(rows, i, tgt, ref, calib_label):
         room = tgt ** 2 - bias ** 2
         if room <= 0:
             weak.append(bias); continue
-        n_need = big["N"] * sd ** 2 / room; t_need = big["time"] * n_need / big["N"]
+        same = sorted((r for r in rows if r.get("eps", 0.0) == e), key=lambda r: r["N"])[-3:]
+        n_need = big["N"] * sd ** 2 / room; t_need = min(r["time"] / r["N"] for r in same) * n_need + big.get("pilot", 0.0)
         if best is None or t_need < best[1]:
             best = (n_need, t_need)
     if best is not None:
         return f"≈{fmt_big(best[0])} (≈{ftime(best[1])})"
     nmax = max(r["N"] for r in rows)
-    tmax = min(r["time"] for r in rows if r["N"] == nmax)          # time of one estimate at the largest N measured
+    tmax = min(r["time"] + r.get("pilot", 0.0) for r in rows if r["N"] == nmax)          # time of one estimate at the largest N measured
     if weak:                                                       # some eps not proven biased: no claim of a floor
         return (f"not reached by {fmt_n(nmax)} ({ftime(tmax)} at {fmt_n(nmax)}; \\|mean−ref\\| ≈ "
-                f"{100 * min(weak) / abs(ref[i]):.2f}%, not significant)")
+                f"{100 * min(weak) / abs(ref[i]):.2f}%, not significantly above the target)")
     pct = 100 * min(floors) / abs(ref[i])
     return (f"unreachable: bias ≥ {pct:.2f}%" if pct < 2 else f"unreachable: bias ≥ {pct:.0f}%") + f" ({ftime(tmax)} at {fmt_n(nmax)})"
 
@@ -102,7 +105,7 @@ def kn_groups(folder, prod, G):
             # the product's tape; the hybrid: the rotation of its event tape, measured separately)
             pilot = (d.get("pilot_time_event", d.get("pilot_time", 0.0)) if meth.startswith("event") else d.get("pilot_time", 0.0)) if src == "Sobol" else 0.0
             for r in rows:
-                r = with_rmse(dict(r, time=r["time"] + pilot), d["R"], G); r.setdefault("eps", float(meth.split("s=")[1]) if "s=" in meth else 0.0)
+                r = with_rmse(dict(r, pilot=pilot), d["R"], G); r.setdefault("eps", float(meth.split("s=")[1]) if "s=" in meth else 0.0)
                 out.setdefault(lab, []).append(r)
     return out
 
@@ -120,10 +123,21 @@ def table(folder, prod):
     P["rows"] = {k: v for k, v in P["rows"].items() if "default directions" not in k}
     rot = P["rotation_time_option_B"]
     S = {"smoothing + MC": [], "smoothing + Sobol": []}
+    # smoothing's Sobol ordering (bench_smoothing_paths.py): the Brownian bridge where the layout is known (B1-B3, no
+    # pilot), else option B -- whose one-off pilot is then part of its time, as for the correction
+    pilot_s = 0.0 if prod in SMOOTH_BRIDGE else rot
+    seen = {}
     for f in sorted(glob.glob(os.path.join(folder, f"smooth_{prod}*.json"))):
         d = json.load(open(f)); assert d["names"] == names, f
         for k in S:
-            S[k] += [with_rmse(r, d["R"], G) for r in d["rows"][k]]
+            for x in d["rows"][k]:
+                key = (k, x.get("eps"), x["N"])                      # the same (eps, N) in two files: keep the larger R
+                if key in seen and seen[key] >= d["R"]:
+                    continue
+                if key in seen:
+                    S[k] = [y for y in S[k] if (y.get("eps"), y["N"]) != key[1:]]
+                seen[key] = d["R"]
+                S[k].append(with_rmse(dict(x, pilot=(pilot_s if k.endswith("Sobol") else 0.0)), d["R"], G))
     KN = kn_groups(folder, prod, G)
     hf = os.path.join(folder, f"hybrid_{prod}.json")
     HY = json.load(open(hf)) if os.path.exists(hf) else None          # bench_hybrid_check.py: choice + bitwise check

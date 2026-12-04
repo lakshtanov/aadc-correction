@@ -20,21 +20,23 @@ def t_unbiased(rows, i, tgt):
         if r["std"][i] <= tgt:
             return r["N"], r["time"]
     r = rows[-1]; n = r["N"] * (r["std"][i] / tgt) ** 2
-    return n, r["time"] * n / r["N"]
+    return n, min(x["time"] / x["N"] for x in rows[-3:]) * n
 
 
 def t_biased(rows, i, tgt, ref):
-    """cheapest (N, time) over eps / N with RMSE <= tgt; else extrapolated per eps; inf if unreachable"""
+    """cheapest (N, time) over eps / N with RMSE <= tgt; else extrapolated per eps; inf if unreachable. A row's one-off
+    pilot (field 'pilot') is added once, never scaled with N; the per-path rate is the best of the largest three N."""
     ok = [r for r in rows if r["rmse"][i] <= tgt]
     if ok:
-        b = min(ok, key=lambda r: r["time"]); return b["N"], b["time"]
+        b = min(ok, key=lambda r: r["time"] + r.get("pilot", 0.0)); return b["N"], b["time"] + b.get("pilot", 0.0)
     best = (INF, INF)
     for e in sorted({r.get("eps", 0.0) for r in rows}):
         big = max((r for r in rows if r.get("eps", 0.0) == e), key=lambda r: r["N"])
         bias, sd = abs(big["mean"][i] - ref[i]), big["std"][i]
         room = tgt ** 2 - bias ** 2
         if room > 0:
-            n = big["N"] * sd ** 2 / room; t = big["time"] * n / big["N"]
+            same = sorted((r for r in rows if r.get("eps", 0.0) == e), key=lambda r: r["N"])[-3:]
+            n = big["N"] * sd ** 2 / room; t = min(r["time"] / r["N"] for r in same) * n + big.get("pilot", 0.0)
             if t < best[1]:
                 best = (n, t)
     return best
@@ -53,12 +55,32 @@ def summary(folder, prod, target=0.01):
     out["corr_mc"] = max(t_unbiased(mc, i, tg[i])[1] for i in range(K))
     out["corr_sobol"] = max(t_unbiased(sb, i, tg[i])[1] for i in range(K)) + rot
     S = {"smoothing + MC": [], "smoothing + Sobol": []}
+    pilot_s = 0.0 if prod in M.SMOOTH_BRIDGE else rot      # option B rotation for smoothing + Sobol: its pilot counts
+    seen = {}
     for f in sorted(glob.glob(os.path.join(folder, f"smooth_{prod}*.json"))):
         d = json.load(open(f))
         for k in S:
-            S[k] += [M.with_rmse(dict(r, eps=r.get("eps")), d["R"], G) for r in d["rows"][k]]
-    out["smooth_mc"] = max(t_biased(S["smoothing + MC"], i, tg[i], G)[1] for i in range(K)) if S["smoothing + MC"] else None
-    out["smooth_sobol"] = max(t_biased(S["smoothing + Sobol"], i, tg[i], G)[1] for i in range(K)) if S["smoothing + Sobol"] else None
+            for x in d["rows"][k]:
+                key = (k, x.get("eps"), x["N"])
+                if key in seen and seen[key] >= d["R"]:
+                    continue
+                if key in seen:
+                    S[k] = [y for y in S[k] if (y.get("eps"), y["N"]) != key[1:]]
+                seen[key] = d["R"]
+                S[k].append(M.with_rmse(dict(x, eps=x.get("eps"), pilot=(pilot_s if k.endswith("Sobol") else 0.0)), d["R"], G))
+
+    def smooth_all(rows):
+        """all Greeks: one eps for all (one run), or the best eps per Greek (one run per distinct eps): the cheaper"""
+        if not rows:
+            return None
+        eps = sorted({r["eps"] for r in rows}, key=lambda e: (e is None, e))
+        T = {e: [t_biased([r for r in rows if r["eps"] == e], i, tg[i], G)[1] for i in range(K)] for e in eps}
+        single = min(max(T[e]) for e in eps)
+        pick = [min(eps, key=lambda e: T[e][i]) for i in range(K)]
+        mixed = sum(max(T[e][i] for i in range(K) if pick[i] == e) for e in set(pick))
+        return min(single, mixed)
+    out["smooth_mc"] = smooth_all(S["smoothing + MC"])
+    out["smooth_sobol"] = smooth_all(S["smoothing + Sobol"])
     KN = M.kn_groups(folder, prod, G) if glob.glob(os.path.join(folder, f"kn_{prod}*.json")) else {}
     for key, pick in (("hybrid", lambda lab: lab.startswith("hybrid")), ("gva", lambda lab: lab.startswith("GVA"))):
         best = (None, INF)
@@ -73,11 +95,14 @@ def summary(folder, prod, target=0.01):
         b = P["bump"]; per = [(b["sd"][i] / tg[i]) ** 2 * b["time_per_path"][i] for i in range(K)]
         out["bump_all"], out["bump_per_greek"], out["bump_src"] = sum(per), sum(per) / K, "MC"
     else:                                              # B6: the hybrid's bump, steps tuned per Greek (RMSE incl. step bias)
+        import re
+        m = re.search(r"\((\d+) Greeks\)", P["hybrid"]["choice"]); n_b = int(m.group(1)) if m else K
         tb = []
-        for k_, v in P["rows"].items():                # MC and Sobol: the better of the two
-            if k_.startswith("hybrid"):
-                hb = [M.with_rmse(r, r.get("R", P.get("R", 8)), G) for r in v]
-                tb.append((max(t_biased(hb, i, tg[i], G)[1] for i in range(K)), k_.rsplit(" + ", 1)[1]))
+        for k_, v in P["rows"].items():                # MC and Sobol: the better of the two; Sobol with its pilot;
+            if k_.startswith("hybrid"):                # the run bumped n_b Greeks, the table shows K of them
+                src = k_.rsplit(" + ", 1)[1]
+                hb = [M.with_rmse(dict(r, time=r["time"] * K / n_b, pilot=(rot if src == "Sobol" else 0.0)), r.get("R", P.get("R", 8)), G) for r in v]
+                tb.append((max(t_biased(hb, i, tg[i], G)[1] for i in range(K)), src))
         out["bump_all"], out["bump_src"] = min(tb); out["bump_per_greek"] = out["bump_all"] / K
     c = min(out["corr_mc"], out["corr_sobol"])
     out["break_even"] = c / out["bump_per_greek"]
@@ -91,7 +116,7 @@ NAME = {"b1": "B1 barrier (GBM)", "b2": "B2 Phoenix (Heston)", "b3": "B3 barrier
 def ft(t):
     if t == INF:
         return "not reached"
-    return f"{t:.2f} s" if t < 1 else f"{t:.1f} s" if t < 60 else f"{t / 60:.0f} min" if t < 3600 else f"{t / 3600:.1f} h"
+    return f"{t:.2f} s" if t < 1 else f"{t:.1f} s" if t < 600 else f"{t / 60:.0f} min" if t < 7200 else f"{t / 3600:.1f} h"
 
 
 def markdown(folder, picks=None):
@@ -118,7 +143,7 @@ def markdown(folder, picks=None):
                 t, v = cells[m]
                 if t is None:
                     return "n/a" if m == "hybrid" else "not run"
-                txt = ft(t) + ("" if t == INF else f" ({v})")
+                txt = ft(t) + ("" if t == INF else f" ({v})") + ("†" if (m == "bump" and p != "cva_csa" and t != INF) else "")
                 return f"**{txt}**" if m == best else txt
             row = (f"| {NAME[p] + f' ({r[chr(75)]})' if tgt == 0.01 else ''} | {tgt:.1%} | {cell('δ-correction')} | {cell('hybrid')} | "
                    f"{cell('smoothing')} | {cell('GVA')} | {cell('bump')} | **{best_lab}** |")

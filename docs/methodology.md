@@ -23,7 +23,7 @@ On B6 the correction (all crossings) is too expensive for a precise reference: a
 - **Biased methods** (smoothing, GVA, the event-time term against the grid model, the hybrid when it chooses smoothing or a bump): RMSE = sqrt(std² (R−1)/R + (mean − ref)²) ≤ target. If never reached:
   - "≈N" — extrapolated from RMSE² = std² N_big/N + bias²;
   - "unreachable: bias ≥ x%" — the bias at the largest N exceeds the target by more than 2 standard errors of **the method and the reference combined**;
-  - "not reached by N (… not significant)" — otherwise.
+  - "not reached by N (… not significantly above the target)" — otherwise: the bias may be significant, but not significantly larger than the target.
 - **Smoothing and GVA-local**: the best ε (s) of the grid per Greek and target, an oracle in their favour. The calibration cost (one estimate per ε of the grid at that N) is shown. The hybrid does not use the oracle: it calibrates ε itself (below).
 
 ## Two targets
@@ -37,7 +37,7 @@ The rows of both kinds are compared with the grid reference, so the gap between 
 The bias of the first-order event-time term (B4, ∂V/∂λ0: −1.37% ± 0.04%) is therefore a bias of the method, not of the target. On the timer option the gap is several per cent ($`\approx c/\sqrt N`$), and its tables use one reference per target.
 
 ## Time
-- Time per estimate, wall clock, at most 10 cores per method (AADC `workers=10`; the drivers' own thread pools share them — measured 3–10 cores in use, never more than 10), `OPENBLAS_NUM_THREADS=1`, compiled tapes (`aadc_extensions.compile_tape`). The machine (40 cores) is shared: repeated runs differ by up to ~30%. Cores used, CPU time and the cost of every method against one AAD pass: [performance.md](performance.md).
+- Time per estimate, wall clock, a budget of 10 AADC threads per method (AADC `workers=10`; the drivers' own thread pools share them — measured 0.7–10.5 cores in use: ~10.5 for the event-time correction on B4, ~1 for GVA-local on B5; [performance.md](performance.md)), `OPENBLAS_NUM_THREADS=1`, compiled tapes (`aadc_extensions.compile_tape`). The machine (40 cores) is shared: repeated runs differ by up to ~30%. Cores used, CPU time and the cost of every method against one AAD pass: [performance.md](performance.md).
 - The generation of the random inputs (MC normals, Sobol points) is excluded for every method.
 - The one-off pilot of Sobol option B (512 paths) is shown separately: "time without / with the pilot".
 - For the hybrid, the setup (family detection, calibration of ε or of the bump steps, tail check) is shown separately.

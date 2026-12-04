@@ -9,7 +9,8 @@ Measurement, per candidate and source: the Greeks on B batches (MC: B independen
 scramblings of n and of 4n points) and the time per path; n is chosen so that a candidate costs about `budget` seconds.
 Bias of a biased candidate: the paired difference with the referee on the same MC batches. The referee is the
 delta-correction (unbiased) when it fits the budget, else the bump extrapolated by Richardson (g(h) - (g(2h)-g(h))/3).
-Forecast: per Greek, the paths N for RMSE^2 = s(N)^2 + b^2 <= target^2 with b = |bias| + its s.e. (one s.e. of caution);
+Forecast: per Greek, the paths N for RMSE^2 = s(N)^2 + b^2 <= target^2 with b^2 = max(m^2 - se^2, 0), m the paired mean
+difference and se its standard error (the noise of the comparison removed from the squared bias);
 MC s(N) = s(n) sqrt(n/N); Sobol s(N) = s(4n) (4n/N)^a with a measured from n and 4n (clipped to [1/2, 1]).
 Time = time per path x max_k N_k (one run gives all Greeks), for the bump the sum over the Greeks; the fastest wins.
 """
@@ -84,7 +85,7 @@ def race(cands, d, K, target_rel=0.01, B=8, Bs=32, budget=10.0, sobol_Q=None, so
                 break
             n *= 2
         ref.calib += t_spent; ref_pts, ref_vals = n, RV; ref.hist = hist
-        log(f"  referee {ref.name}: Sobol {n} points x {B} scramblings, s.e./|G| " +
+        log(f"  referee {ref.name}: Sobol {n} points x {Bs} scramblings, s.e./|G| " +
             " ".join(f"{x:.2%}" for x in RV.std(0, ddof=1) / math.sqrt(Bs) / np.abs(G)) + f" ({t_spent:.1f} s)")
     for c in cands:
         if c.biased and ref is not None:

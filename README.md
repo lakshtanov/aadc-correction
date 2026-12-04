@@ -10,7 +10,7 @@ Monte Carlo Greeks of discontinuous payoffs (barriers, digitals, autocallables, 
   other discontinuities, in one estimator;
 - the baselines **smoothing** and the **CRN bump**, and Naumann's **GVA** (local and integral) for comparison;
 - **automatic method selection** (`auto_select.py`): it recognises the families of discontinuities on the tape and
-  picks a method; a version that races the methods on calibration paths is in progress.
+  picks a method — by rules per family, or by a race of the methods on calibration paths.
 
 Every benchmark below prints all the methods side by side: [which method is fastest](#which-method-is-fastest).
 
@@ -163,7 +163,7 @@ Details: [docs/auto_select.md](docs/auto_select.md).
 
 ### Which method is fastest
 
-Time per estimate to reach an RMSE of 1% and of 0.5% on **all** Greeks of the benchmark (wall clock, at most 10 cores;
+Time per estimate to reach an RMSE of 1% and of 0.5% on **all** Greeks of the benchmark (wall clock, a budget of 10 AADC threads;
 for each method the better of MC and Sobol; Sobol always including its one-off pilot of the rotation). The
 δ-correction, the hybrid, smoothing and GVA give every Greek in one run; the bump needs a pair of replays per Greek,
 summed over the Greeks. The fastest method of each row is in bold. Last column: what the automatic selection (the race)
@@ -171,31 +171,36 @@ picks for 1%, and the measured time of that choice.
 
 | benchmark (Greeks) | accuracy | δ-correction (+ coin on B4, B5) | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** | automatic selection |
 |---|---|---|---|---|---|---|---|---|
-| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | n/a | 0.54 s (Sobol) | 3.9 s (GVA-integral, Sobol) | **0.43 s (MC)** | **bump** | smoothing ε=0.1, Sobol: 0.54 s |
-|  | 0.5% | **1.3 s (Sobol)** | n/a | 4.1 s (Sobol) | 15.4 s (GVA-integral, Sobol) | 1.7 s (MC) | **δ-correction** |  |
-| B2 Phoenix (Heston) (4) | 1% | 16.3 s (Sobol) | n/a | **1.5 s (Sobol)** | 2 min (GVA-local, Sobol) | 16.2 s (MC) | **smoothing** | smoothing, ε per Greek, MC: 1.5 s |
-|  | 0.5% | 2 min (Sobol) | n/a | **16.4 s (Sobol)** | 8 min (GVA-local, Sobol) | 1 min (MC) | **smoothing** |  |
-| B3 barrier (GBM + Hull–White) (4) | 1% | 6.4 s (Sobol) | n/a | **0.69 s (Sobol)** | 10.2 s (GVA-integral, Sobol) | 10.9 s (MC) | **smoothing** | δ-correction, Sobol: 6.4 s |
-|  | 0.5% | 13.6 s (Sobol) | n/a | **1.4 s (Sobol)** | 59.1 s (GVA-local, Sobol) | 43.8 s (MC) | **smoothing** |  |
-| B4 credit autocallable (3) | 1% | **20.4 s (δ + coin, Sobol)** | 37.2 s (2nd order (quadrature), Sobol) | not reached | not reached | 2 min (MC) | **δ + coin** | δ + coin, Sobol: 20.4 s |
-|  | 0.5% | **1 min (δ + coin, Sobol)** | not reached | not reached | not reached | 6 min (MC) | **δ + coin** |  |
-| B5 range accrual (LGM) (3) | 1% | 32.7 s (δ + coin, MC) | 51.7 s (2nd order (Stein), MC) | 2 min (Sobol) | not reached | **4.6 s (MC)** | **bump** | δ + coin, Sobol: 55.3 s |
-|  | 0.5% | 55.3 s (δ + coin, Sobol) | 57.4 s (1st order (drift), Sobol) | 12 min (Sobol) | not reached | **18.4 s (MC)** | **bump** |  |
-| B6 CVA with a CSA (3) | 1% | 1.3 h (Sobol) | n/a | **0.72 s (MC)** | not run | 0.78 s (Sobol) | **smoothing** | CRN bump, MC: 2.4 s |
-|  | 0.5% | 5.2 h (Sobol) | n/a | not reached | not run | **7.6 s (Sobol)** | **bump** |  |
+| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | n/a | 0.54 s (Sobol) | 3.9 s (GVA-integral, Sobol) | **0.43 s (MC)†** | **bump** | smoothing ε=0.1, Sobol: 0.54 s |
+|  | 0.5% | **1.3 s (Sobol)** | n/a | 4.1 s (Sobol) | 15.4 s (GVA-integral, Sobol) | 1.7 s (MC)† | **δ-correction** |  |
+| B2 Phoenix (Heston) (4) | 1% | 16.3 s (Sobol) | n/a | **1.5 s (Sobol)** | 91.2 s (GVA-local, Sobol) | 16.2 s (MC)† | **smoothing** | smoothing, ε per Greek, MC: 1.9 s |
+|  | 0.5% | 100.9 s (Sobol) | n/a | **16.3 s (Sobol)** | 401.4 s (GVA-local, Sobol) | 64.6 s (MC)† | **smoothing** |  |
+| B3 barrier (GBM + Hull–White) (4) | 1% | 6.4 s (Sobol) | n/a | **0.69 s (Sobol)** | 10.2 s (GVA-integral, Sobol) | 10.9 s (MC)† | **smoothing** | δ-correction, Sobol: 6.4 s |
+|  | 0.5% | 13.6 s (Sobol) | n/a | **2.8 s (Sobol)** | 53.8 s (GVA-local, Sobol) | 43.8 s (MC)† | **smoothing** |  |
+| B4 credit autocallable (3) | 1% | **20.4 s (δ + coin, Sobol)** | 28.4 s (2nd order (quadrature), Sobol) | not reached | not reached | 94.6 s (MC)† | **δ + coin** | δ + coin, Sobol: 20.4 s |
+|  | 0.5% | **76.6 s (δ + coin, Sobol)** | not reached | not reached | not reached | 378.2 s (MC)† | **δ + coin** |  |
+| B5 range accrual (LGM) (3) | 1% | 32.7 s (δ + coin, MC) | 51.7 s (2nd order (Stein), MC) | 268.8 s (Sobol) | not reached | **4.6 s (MC)†** | **bump** | δ + coin, Sobol: 55.3 s |
+|  | 0.5% | 55.3 s (δ + coin, Sobol) | 57.4 s (1st order (drift), Sobol) | 14 min (Sobol) | not reached | **18.4 s (MC)†** | **bump** |  |
+| B6 CVA with a CSA (3) | 1% | 78 min (Sobol) | n/a | **1.4 s (MC)** | not run | 1.8 s (MC) | **smoothing** | CRN bump, MC: 1.8 s |
+|  | 0.5% | 5.2 h (Sobol) | n/a | not reached | not run | **7.3 s (Sobol)** | **bump** |  |
 
-- **No method wins everywhere.** The δ-correction **with the coin** (the default threshold integrated exactly) is fastest on the credit
-  autocallable (smoothing and GVA cannot reach 1% at all) and on the GBM barrier at 0.5%; smoothing (with the best ε) on the Phoenix, the Hull–White barrier and the
-  CSA at 1%; the bump on the GBM barrier and the range accrual at 1%, the range accrual and the CSA at 0.5%. The hybrid
-  δ + event time applies where an accumulator crosses a threshold (B4, B5, the timer); on B4 and B5 the δ-correction with the coin
-  is cheaper, on the timer the hybrid is the method ([docs/hybrid.md](docs/hybrid.md)).
+† fixed step (B1–B5): the bias of the step is not counted — optimistic for the bump; on B5 the race measures it at up
+to ~100% on ∂V/∂λ0 for small steps.
+
+- **No method wins everywhere.** The δ-correction **with the coin** (the default threshold integrated exactly) is
+  fastest on the credit autocallable (smoothing and GVA are not reached by 1M paths there) and the δ-correction on the
+  GBM barrier at 0.5%; smoothing (with the best ε) on the Phoenix, the Hull–White barrier and the CSA at 1%; the bump
+  (fixed step, bias not counted) on the GBM barrier and the range accrual, and (steps tuned, bias counted) on the CSA
+  at 0.5%. The hybrid δ + event time applies where an accumulator crosses a threshold (B4, B5, the timer); on B4 and
+  B5 the δ-correction with the coin is cheaper, on the timer the hybrid is the method ([docs/hybrid.md](docs/hybrid.md)).
 - **The automatic selection (race)** measures every applicable method on calibration paths, with the δ-correction as
-  the unbiased referee for the bias of smoothing and of the bump, and picks the fastest forecast. It picks the fastest
-  method or one within 1.3× on B1, B2 and B4; it is 3.4× slower on B6 and 9× slower on B3 (it underestimates the
-  cost of the δ-correction there); on B5 it picks the δ-correction with Sobol (55 s), 12× slower than the fixed-step
-  bump of the table — whose step bias the table does not count and the race does (its forecast for the bump: 58 s). Its calibration costs 40–470 s: it pays
-  when it is reused (the same product priced daily). Details: [docs/auto_select.md](docs/auto_select.md), raw outputs
-  `results/race/`.
+  the unbiased referee for the bias of smoothing and of the bump, and picks the fastest forecast. Its pick is within
+  1.3× of the fastest on B1, B2, B4 and B6; 9× slower on B3 (it underestimates the cost of the δ-correction with Sobol
+  there); on B5 it picks the δ-correction with Sobol (55 s), 12× slower than the fixed-step bump of the table — whose
+  step bias the table does not count and the race does (its forecast for the bump: 58 s). Its calibration costs
+  40–470 s: it pays when it is reused (the same product priced daily). The race results were produced with 8 Sobol
+  scramblings (commit df9e93c); the current `race.py` uses 32 (8 underestimate the spread of Sobol), results pending.
+  Details: [docs/auto_select.md](docs/auto_select.md), raw outputs `results/race/`.
 - Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour); the bump of B1–B5 has a fixed
   step whose bias is not counted (B6: steps tuned per Greek, bias counted). Timer option:
   [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script:
