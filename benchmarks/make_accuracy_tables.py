@@ -72,12 +72,13 @@ def cell_rmse(rows, i, tgt, ref, calib_label):
             best = (n_need, t_need)
     if best is not None:
         return f"≈{fmt_big(best[0])} (≈{ftime(best[1])})"
+    nmax = max(r["N"] for r in rows)
+    tmax = min(r["time"] for r in rows if r["N"] == nmax)          # time of one estimate at the largest N measured
     if weak:                                                       # some eps not proven biased: no claim of a floor
-        return f"not reached by {fmt_n(max(r['N'] for r in rows))} (\\|mean−ref\\| ≈ {100 * min(weak) / abs(ref[i]):.2f}%, not significant)"
-    if not floors:
-        return f"not reached by {fmt_n(max(r['N'] for r in rows))} (\\|mean−ref\\| ≈ {100 * min(weak) / abs(ref[i]):.2f}%, not significant)"
+        return (f"not reached by {fmt_n(nmax)} ({ftime(tmax)} at {fmt_n(nmax)}; \\|mean−ref\\| ≈ "
+                f"{100 * min(weak) / abs(ref[i]):.2f}%, not significant)")
     pct = 100 * min(floors) / abs(ref[i])
-    return f"unreachable: bias ≥ {pct:.2f}%" if pct < 2 else f"unreachable: bias ≥ {pct:.0f}%"
+    return (f"unreachable: bias ≥ {pct:.2f}%" if pct < 2 else f"unreachable: bias ≥ {pct:.0f}%") + f" ({ftime(tmax)} at {fmt_n(nmax)})"
 
 
 def with_rmse(r, R, G):
@@ -96,9 +97,12 @@ def kn_groups(folder, prod, G):
             if not meth.startswith("GVA-local") and f.endswith("_s001.json"):
                 continue                                   # a file with extra s values only adds GVA-local rows
             lab = ("GVA-local (Naumann)" if meth.startswith("GVA-local") else "GVA-integral, axis (Naumann)" if meth.startswith("GVA-integral")
-                   else meth.replace("event-time", "event time (Kovalov–Naumann),")) + f" + {src}"
+                   else meth.replace("event-time", "hybrid: δ + event time (Kovalov–Naumann),")) + f" + {src}"
+            # Sobol: the one-off pilot of the rotation is part of the time, as for the correction (GVA: the rotation of
+            # the product's tape; the hybrid: the rotation of its event tape, measured separately)
+            pilot = (d.get("pilot_time_event", d.get("pilot_time", 0.0)) if meth.startswith("event") else d.get("pilot_time", 0.0)) if src == "Sobol" else 0.0
             for r in rows:
-                r = with_rmse(r, d["R"], G); r.setdefault("eps", float(meth.split("s=")[1]) if "s=" in meth else 0.0)
+                r = with_rmse(dict(r, time=r["time"] + pilot), d["R"], G); r.setdefault("eps", float(meth.split("s=")[1]) if "s=" in meth else 0.0)
                 out.setdefault(lab, []).append(r)
     return out
 
@@ -127,22 +131,22 @@ def table(folder, prod):
     if HY:
         how = (f"bitwise equal to the run of '{HY['row']}' on the same paths: {HY['bitwise']}" if HY["bitwise"] is not None
                else "its rows are its own run (below)")
-        lines += [f"Hybrid (auto_hybrid.py, target {HY['target']}): families {HY['families']} -> **{HY['choice']}**; {how}.", ""]
+        lines += [f"Automatic selection (auto_select.py, target {HY['target']}): families {HY['families']} -> **{HY['choice']}**; {how}.", ""]
     lines += ["| | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
     for tgt in (0.01, 0.005):
         lines.append(f"| ***RMSE ≤ {tgt * 100:g}%*** |" + " |" * len(names))
-        # 1) the hybrid first: its own run, or the run of the driver it chose (bitwise checked)
+        # 1) the automatic selection first: its own run, or the run of the method it chose (bitwise checked)
         for k, rows in P["rows"].items():
             if k.startswith("hybrid"):
                 rr = [with_rmse(x, x.get("R", P.get("R", 8)), G) for x in rows]
                 setup = (P.get("hybrid") or {}).get("setup", 0.0) + (rot if k.endswith("+ Sobol") else 0.0)
-                lines.append(f"| **{k}** (setup {ftime(setup)}) | " +
+                lines.append(f"| **{k.replace('hybrid (auto)', 'auto-select')}** (setup {ftime(setup)}) | " +
                              " | ".join(f"**{cell_rmse(rr, i, tgt * abs(G[i]), G, 'ε')}**" for i in range(len(names))) + " |")
         if HY and HY["bitwise"]:
             for src, extra in (("MC", 0.0), ("Sobol", rot)):
                 rows = P["rows"].get(f"{HY['row']} + {src}")
                 if rows:
-                    lines.append(f"| **hybrid (auto) + {src}{', option B' if src == 'Sobol' else ''}** | " +
+                    lines.append(f"| **auto-select + {src}{', option B' if src == 'Sobol' else ''}** | " +
                                  " | ".join(f"**{cell_corr(rows, i, tgt * abs(G[i]), extra)}**" for i in range(len(names))) + " |")
         # 2) smoothing, 3) the correction, 4) Kovalov-Naumann
         for k, rows in S.items():

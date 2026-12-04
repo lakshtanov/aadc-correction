@@ -84,3 +84,18 @@ The ξ = 0.5 runs were made before the tail check was added to the hybrid; their
 stale and unused. With the current code the hybrid falls back to δ there: `hybrid_fallback_check_xi0.5_N<52|208>.json`
 (`KINDS="auto, target continuous" M_HI=11`) are bitwise equal to the "delta (grid)" rows of the same files.
 Tables: `python benchmarks/make_timer_tables.py results/timer/hybrid_choice.json results/timer/timer_paths_xi*_N*.json`.
+
+## 9. Performance audit (`performance/`)
+`audit.py` (cores used, CPU time, cost against one AAD pass, per method and benchmark; `audit_*.json`), `sweep.py`
+(`sweep.log`: independent vs batched indicator jobs per number of paths, bitwise check), `gil.py` (parallel efficiency
+of AADC calls from Python threads). Used in: [docs/performance.md](../docs/performance.md).
+Benchmark 5 was re-timed with the batched driver (`accuracy/paths_lgm.*`, the event-time rows of `accuracy/kn_lgm.json`;
+same commands as section 1): means and standard deviations bitwise equal to the previous run, times 1.2–3x lower; the
+pilot of option B keeps its previous measurement (see the `note` in `paths_lgm.json`).
+
+## 10. Automatic selection: the race (`race/`)
+`race_<p>.json` (all forecasts per candidate and source, the referee, the pick, the calibration cost), `race_1pct.log`;
+`pilot_event.json`: the one-off Sobol pilot on the event tapes of benchmarks 4 and 5 (median of 3), added to the Sobol
+times of the hybrid rows (`accuracy/kn_<credit,lgm>.json`, field `pilot_time_event`).
+Command: `PRODUCTS=<p> BUDGET=5 OUT=race_<p>.json python benchmarks/bench_race.py`. Used in: README "Which method is
+fastest", [docs/auto_select.md](../docs/auto_select.md).

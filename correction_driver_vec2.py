@@ -22,6 +22,25 @@ STEP_CLIP = 8.0       # max Newton step along v (rtsafe): stops a near-zero slop
 U_FAR = 40.0          # |u| beyond which phi(u) == 0 in double precision (phi(38.6) ~ 1e-324)
 
 
+class _Line:
+    """points z_p + shift * v (p in rows of the paths) of one indicator's line, built lazily: executed alone it gives
+    exactly the columns of the previous code; merged with other requests it is gathered into one input matrix"""
+    __slots__ = ("z_cols", "paths", "shift", "v", "nz", "d")
+
+    def __init__(self, z_cols, paths, shift, v, nz):
+        self.z_cols, self.paths, self.shift, self.v, self.nz, self.d = z_cols, paths, shift, v, nz, len(v)
+
+    def __len__(self):
+        return self.z_cols.shape[0] if self.paths is None else len(self.paths)
+
+    def cols(self):
+        z, v, nz, sh = self.z_cols, self.v, self.nz, self.shift
+        if self.paths is None:
+            return [z[:, j] + sh * v[j] if nz[j] else z[:, j] for j in range(self.d)]
+        r = self.paths
+        return [z[r, j] + sh * v[j] if nz[j] else z[r, j] for j in range(self.d)]
+
+
 def phi_normal_vec(x):
     return np.exp(-0.5 * x * x) / math.sqrt(2.0 * math.pi)
 
@@ -33,7 +52,7 @@ class CorrectionDriverVec2:
                  skip_sigma=None, jump_eps=1e-7, cascade_jumps=True, pilot_directions=True, all_roots=None,
                  root_scan=(-6.0, 6.0, 97), root_refine=(16, 8), max_newton=50, num_threads=4, indicator_threads=3,
                  vector_kind="best", indicator_workers=None, root_tol_u=1e-10, jump_tries=6, root_solver="rtsafe", linear_roots=True,
-                 coins="auto", defaults=None):
+                 coins="auto", defaults=None, batch_indicators="auto", batch_rows=1 << 15, step_threads=None, merge_below=4096, small_rows=4096):
         """
         Args:
             funcs: aadc.Functions with recorded tape.
@@ -44,6 +63,10 @@ class CorrectionDriverVec2:
                 from funcs.cmp_switches() (requires register_switches at recording).
             indicator_types: list of 'jump' or 'kink'. If None, auto-discovered.
             indicator_threads: indicators processed concurrently (Python threads; AADC releases the GIL).
+            batch_indicators: "auto" (default: on with >= 500 indicators and <= 1024 paths), True, False. On: the jobs of all indicators
+                advance in lock step and their small forward requests are merged into large AADC calls (one call
+                instead of hundreds; sign flips of all indicators as a bit mask) -- for tapes with many indicators and
+                few paths per call, where the per-call cost of AADC dominates. Results are bitwise identical either way.
             indicator_workers: AADC workers of each concurrent indicator job; None: num_threads (measured faster
                 than splitting num_threads among the jobs). Results do not depend on it.
                 Each aadc.evaluate call with num_threads > 1 costs ~2 ms of thread start-up, and the
@@ -134,6 +157,9 @@ class CorrectionDriverVec2:
         self.num_threads = num_threads
         self.indicator_workers = indicator_workers
         self.indicator_threads = max(1, int(indicator_threads))
+        self.batch_indicators, self.batch_rows = batch_indicators, int(batch_rows)
+        self.merge_below, self.small_rows = int(merge_below), int(small_rows)
+        self.step_threads = int(step_threads) if step_threads else num_threads
 
         # Auto-discover indicators from switch registry
         if indicator_res is None:
@@ -191,6 +217,7 @@ class CorrectionDriverVec2:
         self.vf_ind = copy.copy(self.vf)
         if self.indicator_workers is not None:
             self.vf_ind._num_threads = int(self.indicator_workers)
+        self._vf_cache = {}                                                    # vf per AADC thread count (batched driver)
         self.coins, self.coin_skip = None, set()
         if self.coins_mode == "auto":
             from coins import Coins
@@ -303,12 +330,20 @@ class CorrectionDriverVec2:
         roots_found = 0
 
         z_cols = np.asfortranarray(z_all)             # once: columns of the paths for the Newton/jump points
-        jobs = lambda i: self._indicator_correction(i, z_all, z_cols, g_all, vdg_all)
-        if self.indicator_threads > 1 and self.n_ind > 1:
-            with ThreadPoolExecutor(self.indicator_threads) as ex:
-                parts = list(ex.map(jobs, range(self.n_ind)))
-        else:
-            parts = [jobs(i) for i in range(self.n_ind)]
+        gens = {i: self._indicator_correction(i, z_all, z_cols, g_all, vdg_all) for i in range(self.n_ind)}
+        # "auto": many indicators and few paths per call (measured: B5, 756 indicators, 2.2x faster at 512 paths, 1.4x at
+        # 1024, slower from 2048; B6, 240 indicators: faster only below 256 paths)
+        batched = (self.n_ind >= 500 and M <= 1024) if self.batch_indicators == "auto" else bool(self.batch_indicators)
+        if batched:
+            res = self._drive_batched(gens)
+        else:                                          # one indicator at a time per thread, its calls one by one
+            run1 = lambda i: self._drive_one(gens[i])
+            if self.indicator_threads > 1 and self.n_ind > 1:
+                with ThreadPoolExecutor(self.indicator_threads) as ex:
+                    res = dict(zip(range(self.n_ind), ex.map(run1, range(self.n_ind))))
+            else:
+                res = {i: run1(i) for i in range(self.n_ind)}
+        parts = [res[i] for i in range(self.n_ind)]
         for i, part in enumerate(parts):              # indicator order: same sums as the sequential loop
             if part is None:
                 continue
@@ -352,6 +387,152 @@ class CorrectionDriverVec2:
             'coin_comparisons': coin_terms,
         }
 
+    # ── AADC requests of the indicator jobs ───────────────────────────────────────────────────────────────────────
+    # An indicator job (_indicator_correction) is a generator: it yields its AADC requests and receives the results.
+    #   ("fwd", cols, out)          values of one output            -> (n,)
+    #   ("fwd_all", cols)           values of all outputs           -> (n, 1 + n_ind)
+    #   ("newton", cols, out, v)    forward + reverse of one output -> (g, dg . v, dg/dtheta)
+    #   ("theta", z)                dV/dtheta of the payoff         -> evaluate_selective_theta
+    # Every row of a request is evaluated independently by AADC, so merging the forward requests of many indicators
+    # into one call changes no number; it replaces hundreds of small calls (thread start-up, Python glue, a few
+    # rows per AADC thread) by a few large ones.
+
+    def _exec(self, req, vf=None):
+        vf = vf or self.vf_ind
+        kind = req[0]
+        if kind == "pair":                             # alone: the two points one after the other (previous calls)
+            up = vf.forward_columns_all(req[1].cols()); dn = vf.forward_columns_all(req[2].cols())
+            return self._pair_result(up[:, 0], dn[:, 0], up[:, 1 + req[3]], dn[:, 1 + req[3]],
+                                     (up[:, 1:] >= 0.0) != (dn[:, 1:] >= 0.0), lambda rr: np.abs(up[rr, 1:] - dn[rr, 1:]), req[3])
+        if kind != "theta" and isinstance(req[1], _Line):
+            req = (kind, req[1].cols()) + tuple(req[2:])
+        if kind == "fwd":
+            return vf.forward_columns(req[1], req[2])
+        if kind == "fwd_all":
+            return vf.forward_columns_all(req[1])
+        if kind == "newton":
+            return vf.newton_step_columns(req[1], req[2], req[3])
+        return vf.evaluate_selective_theta(req[1], [self.payoff_res])
+
+    @staticmethod
+    def _pair_result(up0, dn0, upi, dni, flips, dfun, i):
+        oth = flips.sum(axis=1) - flips[:, i]
+        drows = np.nonzero(oth > 0)[0]
+        return dict(up0=up0, dn0=dn0, upi=upi, dni=dni, flips=flips, drows=drows, D=dfun(drows))
+
+    def _vf_workers(self, w):
+        """a copy of the vector function evaluating with w AADC threads (cached)"""
+        c = self._vf_cache.get(w)
+        if c is None:
+            import copy
+            c = copy.copy(self.vf); c._num_threads = w; self._vf_cache[w] = c
+        return c
+
+    def _rows(self, req):
+        return len(req[1]) if req[0] == "theta" or isinstance(req[1], _Line) else len(req[1][0])
+
+    def _drive_one(self, gen):
+        """the job of one indicator, its requests executed one by one (the previous behaviour)"""
+        try:
+            req = next(gen)
+            while True:
+                req = gen.send(self._exec(req))
+        except StopIteration as e:
+            return e.value
+
+    def _forward_merged(self, items):
+        """the forward requests [(key, req)] ("fwd", "fwd_all", "pair") in large merged AADC calls; {key: result}.
+        Layout of a chunk: the lines of the fwd / fwd_all requests, then the upper points of all pairs, then their
+        lower points in the same order -- so the sign flips of indicator j over all pairs are one comparison."""
+        out, res = {}, self.vf_ind._res
+        chunk, rows = [], 0
+        def place(X, L, a):
+            n = len(L); zt = L.z_cols.T if L.paths is None else L.z_cols[L.paths].T
+            nzi = np.nonzero(L.nz)[0]; zi = np.nonzero(~L.nz)[0]
+            X[zi, a:a + n] = zt[zi]
+            X[nzi, a:a + n] = zt[nzi] + np.broadcast_to(L.shift, (n,))[None, :] * L.v[nzi][:, None]
+            return a + n
+        def flush():
+            if not chunk:
+                return
+            single = [(k, q) for k, q in chunk if q[0] != "pair"]; pairs = [(k, q) for k, q in chunk if q[0] == "pair"]
+            n1 = sum(len(q[1]) for _, q in single); nh = sum(len(q[1]) for _, q in pairs)
+            X = np.empty((self.d, n1 + 2 * nh)); a = 0
+            for _, q in single:
+                a = place(X, q[1], a)
+            for _, q in pairs:
+                a = place(X, q[1], a)
+            for _, q in pairs:
+                a = place(X, q[2], a)
+            vals, _, _ = self.vf_ind._evaluate(self.funcs, {r: [] for r in res}, self.vf_ind._inputs_from_columns(list(X)), self.num_threads)
+            V = [np.asarray(vals[r]) for r in res]
+            a = 0
+            for key, q in single:
+                b = a + len(q[1])
+                out[key] = (np.column_stack([v[a:b] for v in V]) if q[0] == "fwd_all" else V[res.index(q[2])][a:b].copy())
+                a = b
+            if pairs:
+                up, dn = slice(n1, n1 + nh), slice(n1 + nh, n1 + 2 * nh)
+                F = np.empty((self.n_ind, nh), dtype=bool)
+                for j in range(self.n_ind):
+                    F[j] = (V[1 + j][up] >= 0.0) != (V[1 + j][dn] >= 0.0)
+                own = np.concatenate([np.full(len(q[1]), q[3]) for _, q in pairs])
+                oth = F.sum(axis=0) - F[own, np.arange(nh)]
+                drows = np.nonzero(oth > 0)[0]
+                Dt = np.empty((self.n_ind, len(drows)))
+                for j in range(self.n_ind):
+                    Dt[j] = np.abs(V[1 + j][up][drows] - V[1 + j][dn][drows])
+                a = 0
+                for key, q in pairs:
+                    b = a + len(q[1]); i = q[3]; sel = (drows >= a) & (drows < b)
+                    out[key] = dict(up0=V[0][up][a:b], dn0=V[0][dn][a:b], upi=V[1 + i][up][a:b], dni=V[1 + i][dn][a:b],
+                                    flips=F[:, a:b].T, drows=drows[sel] - a, D=Dt[:, sel].T)
+                    a = b
+        for key, q in items:
+            n = len(q[1]) * (2 if q[0] == "pair" else 1)
+            if chunk and rows + n > self.batch_rows:
+                flush(); chunk, rows = [], 0
+            chunk.append((key, q)); rows += n
+        flush()
+        return out
+
+    def _drive_batched(self, gens):
+        """all indicator jobs in lock step: per round, their small forward requests in merged calls, the other requests
+        (reverse passes: one output each, not mergeable; large forward requests) k at once with num_threads // k AADC
+        threads each; the numpy work of the jobs between requests on step_threads threads"""
+        results, pending = {}, {}
+        def step(ia):
+            """advance job i to its next request (the numpy work of the job between two requests)"""
+            i, ans, first = ia
+            try:
+                return i, True, (next(gens[i]) if first else gens[i].send(ans))
+            except StopIteration as e:
+                return i, False, e.value
+        def advance(args):                             # jobs are independent: their numpy work runs on the pool
+            for i, live, v in (pool.map(step, args) if pool else map(step, args)):
+                (pending if live else results)[i] = v
+        pool = ThreadPoolExecutor(self.step_threads) if self.step_threads > 1 else None
+        try:
+            advance([(i, None, True) for i in gens])
+            while pending:
+                cur, pending = pending, {}
+                fwdq = lambda q: q[0] in ("fwd", "fwd_all", "pair") and isinstance(q[1], _Line) and self._rows(q) < self.merge_below
+                mg = [(i, q) for i, q in cur.items() if fwdq(q)]
+                rest = [(i, q) for i, q in cur.items() if not fwdq(q)]
+                ans = self._forward_merged(mg) if mg else {}
+                # the other requests: k at once, num_threads AADC threads shared among them (at most num_threads cores)
+                if rest:
+                    k = min(len(rest), self.num_threads); vfk = self._vf_workers(max(1, self.num_threads // k))
+                    ex1 = lambda q: self._exec(q, vfk)
+                    qs = [q for _, q in rest]
+                    outs = list(pool.map(ex1, qs)) if (pool and k > 1) else [ex1(q) for q in qs]
+                    ans.update(zip([i for i, _ in rest], outs))
+                advance([(i, ans[i], False) for i in cur])
+        finally:
+            if pool:
+                pool.shutdown()
+        return results
+
     def _pilot_directions_and_roots(self, n_pilot=64, seed=20261130):
         """Directions of the indicators flat at z = 0 from the pilot; with all_roots="auto" the indicators with several
         sign changes along their line on the pilot."""
@@ -378,7 +559,9 @@ class CorrectionDriverVec2:
 
     def _jump_bracket(self, i, colf, rows, du, err, vdg):
         """P(z* + eps v) - P(z* - eps v) at the roots (rows, du along v_i) with the sign-change checks (see jump_eps,
-        cascade_jumps). Returns ok, p_up, p_dn, fake, n_cascade."""
+        cascade_jumps). One "pair" request per try: the two points z* -+ eps v; the result carries the sign flips of
+        every indicator as a boolean matrix and |g_j(+) - g_j(-)| only on the rows where another indicator flips (the
+        only rows where the cascade test reads it). Returns ok, p_up, p_dn, fake, n_cascade, eps."""
         n = len(rows); eps = np.maximum(self.jump_eps, 4.0 * err)
         ok = np.zeros(n, dtype=bool); p_up = np.zeros(n); p_dn = np.zeros(n)
         todo = np.arange(n); prev_oth = np.zeros((n, self.n_ind), dtype=bool); prev_d = np.zeros((n, self.n_ind))
@@ -386,34 +569,38 @@ class CorrectionDriverVec2:
         for _ in range(self.jump_tries):
             if len(todo) == 0:
                 break
-            up = self.vf_ind.forward_columns_all(colf(rows[todo], du[todo] + eps[todo]))
-            dn = self.vf_ind.forward_columns_all(colf(rows[todo], du[todo] - eps[todo]))
-            flips = (up[:, 1:] >= 0.0) != (dn[:, 1:] >= 0.0)
+            pr = yield ("pair", colf(rows[todo], du[todo] + eps[todo]), colf(rows[todo], du[todo] - eps[todo]), i)
+            flips = pr["flips"]
             own = flips[:, i]; oth = flips.copy(); oth[:, i] = False; others = oth.sum(axis=1)
             good = own & (others == 0)
-            own_d = np.abs(up[:, 1 + i] - dn[:, 1 + i])
-            cont = own_d <= 10.0 * 2.0 * eps[todo] * np.abs(vdg[todo]) + 1e-12 * (1.0 + np.abs(up[:, 1 + i]))
-            f_now = own & ~cont; fake[todo[f_now]] = True
-            d = np.abs(up[:, 1:] - dn[:, 1:])
-            casc = own & cont & (others > 0) & np.all(~oth | (prev_oth[todo] & (d >= 0.5 * prev_d[todo])), axis=1)
-            good = (good & cont) | casc; n_casc += int(casc.sum())
-            prev_oth[todo] = oth; prev_d[todo] = d
-            ok[todo[good]] = True; p_up[todo[good]] = up[good, 0]; p_dn[todo[good]] = dn[good, 0]
+            if self.cascade_jumps:
+                own_d = np.abs(pr["upi"] - pr["dni"])
+                cont = own_d <= 10.0 * 2.0 * eps[todo] * np.abs(vdg[todo]) + 1e-12 * (1.0 + np.abs(pr["upi"]))
+                f_now = own & ~cont; fake[todo[f_now]] = True
+                d = np.zeros((len(todo), self.n_ind)); d[pr["drows"]] = pr["D"]     # zero where no other flips: unused
+                casc = own & cont & (others > 0) & np.all(~oth | (prev_oth[todo] & (d >= 0.5 * prev_d[todo])), axis=1)
+                good = (good & cont) | casc; n_casc += int(casc.sum())
+                prev_oth[todo] = oth; prev_d[todo] = d
+            else:
+                f_now = np.zeros(len(todo), dtype=bool)
+            ok[todo[good]] = True; p_up[todo[good]] = pr["up0"][good]; p_dn[todo[good]] = pr["dn0"][good]
             shrink = ~good & ~f_now & (others > 0) & (eps[todo] / 10.0 > 2.0 * err[todo])
             grow = ~good & ~f_now & ~own & (others == 0)
             eps[todo[shrink]] /= 10.0; eps[todo[grow]] *= 10.0
             todo = todo[shrink | grow]
-        return ok, p_up, p_dn, fake, n_casc
+        return ok, p_up, p_dn, fake, n_casc, eps
 
     def _indicator_correction_all_roots(self, i, z_all, z_cols):
         """All roots of g_i along the line of every path (partition of unity along the line, one root per piece)."""
         sum_correction = np.zeros(self.n_theta)
         v_i, _ = self.directions[i]; nz_v = v_i != 0.0; M = len(z_all)
-        colf = lambda rows, shift: [z_cols[rows, j] + shift * v_i[j] if nz_v[j] else z_cols[rows, j] for j in range(self.d)]
+        colf = lambda rows, shift: _Line(z_cols, rows, shift, v_i, nz_v)
         u0 = z_all @ v_i
         U = np.linspace(*self.root_scan[:2], int(self.root_scan[2])); allr = np.arange(M)
-        G = np.column_stack([self.vf_ind.forward_columns(colf(allr, Uk - u0), self.indicator_res[i]) for Uk in U])
-        gfun = lambda rows, uabs: self.vf_ind.forward_columns(colf(rows, uabs - u0[rows]), self.indicator_res[i])
+        G = np.empty((M, len(U)))
+        for k, Uk in enumerate(U):
+            G[:, k] = yield ("fwd", colf(allr, Uk - u0), self.indicator_res[i])
+        greq = lambda rows, uabs: ("fwd", colf(rows, uabs - u0[rows]), self.indicator_res[i])
 
         def flagged(V):
             """cells (rows of V, columns k..k+1) whose ends are within 2 typical steps of zero"""
@@ -432,9 +619,9 @@ class CorrectionDriverVec2:
             fr = np.linspace(0.0, 1.0, fac + 1)
             X = A[:, None] + (Bv - A)[:, None] * fr[None, :]
             V = np.empty_like(X)
-            V[:, 0] = gfun(P, X[:, 0]); V[:, -1] = gfun(P, X[:, -1])
+            V[:, 0] = yield greq(P, X[:, 0]); V[:, -1] = yield greq(P, X[:, -1])
             for q in range(1, fac):
-                V[:, q] = gfun(P, X[:, q])
+                V[:, q] = yield greq(P, X[:, q])
             fl = flagged(V) if lev + 1 < len(self.root_refine) else np.zeros((len(P), fac), dtype=bool)
             Pq = np.repeat(P, fac); Aq = X[:, :-1].ravel(); Bq = X[:, 1:].ravel(); Ga = V[:, :-1].ravel(); Gb = V[:, 1:].ravel(); f = fl.ravel()
             ivals.append((Pq[~f], Aq[~f], Bq[~f], Ga[~f], Gb[~f]))
@@ -446,12 +633,12 @@ class CorrectionDriverVec2:
             return sum_correction, M, 0, 0, 0, 0, 0, 0
         for _ in range(42):                                   # bisection to ~1e-13 in u
             mid = 0.5 * (lo + hi)
-            gm = self.vf_ind.forward_columns(colf(p, mid - u0[p]), self.indicator_res[i])
+            gm = yield ("fwd", colf(p, mid - u0[p]), self.indicator_res[i])
             same = np.sign(gm) == np.sign(glo)
             lo = np.where(same, mid, lo); glo = np.where(same, gm, glo); hi = np.where(same, hi, mid)
         us = 0.5 * (lo + hi); du = us - u0[p]; err = hi - lo
-        _, vdg, jt = self.vf_ind.newton_step_columns(colf(p, du), self.indicator_res[i], v_i)
-        ok, p_up, p_dn, fake, n_casc = self._jump_bracket(i, colf, p, du, err, vdg)
+        _, vdg, jt = yield ("newton", colf(p, du), self.indicator_res[i], v_i)
+        ok, p_up, p_dn, fake, n_casc, _ = yield from self._jump_bracket(i, colf, p, du, err, vdg)
         use = ok & (np.abs(vdg) > 1e-15)
         # signed dg/du: at a root where g decreases along v the jump P(+) - P(-) has the opposite sign (Leibniz rule)
         w = np.where(use, phi_normal_vec(us) / np.where(use, vdg, 1.0), 0.0)
@@ -468,7 +655,7 @@ class CorrectionDriverVec2:
         if norm_i < 1e-15 or i in self.coin_skip:          # coin comparisons: integrated exactly in run()
             return None
         if i in self.multi_root:
-            return self._indicator_correction_all_roots(i, z_all, z_cols)
+            return (yield from self._indicator_correction_all_roots(i, z_all, z_cols))
 
         g_i = g_all[:, i]
         if self.skip_sigma is None:                 # default: no screening (see skip_sigma in __init__)
@@ -532,15 +719,14 @@ class CorrectionDriverVec2:
 
         def columns(rows, shift):
             if all_kept and len(rows) == n_keep and rows[0] == 0 and rows[-1] == n_keep - 1 and np.all(np.diff(rows) == 1):
-                return [z_cols[:, j] + shift * v_i[j] if nz_v[j] else z_cols[:, j] for j in range(self.d)]
-            r = kept[rows]
-            return [z_cols[r, j] + shift * v_i[j] if nz_v[j] else z_cols[r, j] for j in range(self.d)]
+                return _Line(z_cols, None, shift, v_i, nz_v)
+            return _Line(z_cols, kept[rows], shift, v_i, nz_v)
 
         if self.root_solver == "newton":
             # previous solver (plain Newton, unclipped after the first step), kept for comparison
             for newton_iter in range(self.max_newton):
                 du = u1[active] - u1_orig_k[active]
-                g_at, vdg_new, jt_n = self.vf_ind.newton_step_columns(columns(active, du), ind_res, v_i)
+                g_at, vdg_new, jt_n = yield ("newton", columns(active, du), ind_res, v_i)
                 g_abs = np.abs(g_at)
                 last_step = newton_iter == self.max_newton - 1
                 newly_converged = (g_abs < 1e-8) & ((g_abs <= self.root_tol_u * np.abs(vdg_new)) | last_step)
@@ -558,7 +744,7 @@ class CorrectionDriverVec2:
                 good = np.abs(vdg_new) > 1e-15
                 u1[active[good]] -= g_at[good] / vdg_new[good]
         else:
-            n_far = self._solve_rtsafe(active, u1, u1_orig_k, columns, ind_res, v_i,
+            n_far = yield from self._solve_rtsafe(active, u1, u1_orig_k, columns, ind_res, v_i,
                                        converged, vdg_star, dg_dt_star, root_err_u)
 
         # ── Jump for converged ───────────────────────────────
@@ -581,46 +767,8 @@ class CorrectionDriverVec2:
 
         # Bracket the boundary: z* +- eps v must differ in the sign of indicator i only.
         err = root_err_u[conv]
-        eps = np.maximum(self.jump_eps, 4.0 * err)
-        ok = np.zeros(n_conv, dtype=bool)
-        p_up = np.zeros(n_conv); p_dn = np.zeros(n_conv)
-        todo = np.arange(n_conv)
-        prev_oth = np.zeros((n_conv, self.n_ind), dtype=bool); prev_d = np.zeros((n_conv, self.n_ind))
-        fake = np.zeros(n_conv, dtype=bool); n_casc = 0
-        for _ in range(self.jump_tries):
-            if len(todo) == 0:
-                break
-            up = self.vf_ind.forward_columns_all(columns(conv[todo], du_conv[todo] + eps[todo]))
-            dn = self.vf_ind.forward_columns_all(columns(conv[todo], du_conv[todo] - eps[todo]))
-            flips = (up[:, 1:] >= 0.0) != (dn[:, 1:] >= 0.0)
-            own = flips[:, i]
-            oth = flips.copy(); oth[:, i] = False
-            others = oth.sum(axis=1)
-            good = own & (others == 0)
-            if self.cascade_jumps:
-                # g_i must cross zero continuously at its root: a jump of g_i there is not a boundary of i but the
-                # boundary of another indicator whose crossing makes g_i jump (a fake root; that jump belongs to the
-                # other indicator's term)
-                own_d = np.abs(up[:, 1 + i] - dn[:, 1 + i])
-                cont = own_d <= 10.0 * 2.0 * eps[todo] * np.abs(vdg_final[todo]) + 1e-12 * (1.0 + np.abs(up[:, 1 + i]))
-                f_now = own & ~cont
-                fake[todo[f_now]] = True
-                # cascade: the other indicators that flip do so by a jump caused by crossing g_i -- the flip and the
-                # size of their change persist when eps shrinks (a separate boundary within eps would disappear)
-                d = np.abs(up[:, 1:] - dn[:, 1:])
-                casc = own & cont & (others > 0) & np.all(~oth | (prev_oth[todo] & (d >= 0.5 * prev_d[todo])), axis=1)
-                good = (good & cont) | casc
-                n_casc += int(casc.sum())
-                prev_oth[todo] = oth; prev_d[todo] = d
-            else:
-                f_now = np.zeros(len(todo), dtype=bool)
-            ok[todo[good]] = True
-            p_up[todo[good]] = up[good, 0]; p_dn[todo[good]] = dn[good, 0]
-            shrink = ~good & ~f_now & (others > 0) & (eps[todo] / 10.0 > 2.0 * err[todo])
-            grow = ~good & ~f_now & ~own & (others == 0)
-            eps[todo[shrink]] /= 10.0
-            eps[todo[grow]] *= 10.0
-            todo = todo[shrink | grow]
+        ok, p_up, p_dn, fake, n_casc, eps = yield from self._jump_bracket(
+            i, columns, conv, du_conv, err, vdg_final)
         n_unres = int(n_conv - ok.sum() - fake.sum())
         use = good_vdg & ok
 
@@ -638,8 +786,8 @@ class CorrectionDriverVec2:
             z_star_conv = z_all[kept[conv]] + du_conv[:, None] * v_i[None, :]
             z_above = z_star_conv + eps[:, None] * v_i[None, :]
             z_below = z_star_conv - eps[:, None] * v_i[None, :]
-            _, _, jt_above, _ = self.vf_ind.evaluate_selective_theta(z_above, [self.payoff_res])
-            _, _, jt_below, _ = self.vf_ind.evaluate_selective_theta(z_below, [self.payoff_res])
+            _, _, jt_above, _ = yield ("theta", z_above)
+            _, _, jt_below, _ = yield ("theta", z_below)
             if jt_above is not None and jt_below is not None:
                 slope_jump = jt_above[:, 0, :] - jt_below[:, 0, :]  # (n_conv, n_theta)
                 for k in range(self.n_theta):
@@ -682,7 +830,7 @@ class CorrectionDriverVec2:
             if len(a_b) or len(a_s):
                 rows_f = np.concatenate([a_b, a_s, a_s])
                 shift_f = np.concatenate([u1[a_b], s_c[a_s] - s_r[a_s], s_c[a_s] + s_r[a_s]]) - u1_orig_k[rows_f]
-                g_f = self.vf_ind.forward_columns(columns(rows_f, shift_f), ind_res)
+                g_f = yield ("fwd", columns(rows_f, shift_f), ind_res)
                 nb, ns_ = len(a_b), len(a_s)
                 g_b_all, g_lo, g_hi = g_f[:nb], g_f[nb:nb + ns_], g_f[nb + ns_:]
             # --- search mode: a sign change against g(centre) gives the bracket
@@ -705,7 +853,7 @@ class CorrectionDriverVec2:
                 active = np.setdiff1d(active, gone, assume_unique=True)
             # --- evaluate
             if len(a_n):
-                g_n, vdg_n, jt_n = self.vf_ind.newton_step_columns(columns(a_n, u1[a_n] - u1_orig_k[a_n]), ind_res, v_i)
+                g_n, vdg_n, jt_n = yield ("newton", columns(a_n, u1[a_n] - u1_orig_k[a_n]), ind_res, v_i)
             if len(a_b):
                 g_b = g_b_all                    # a_b: bracket pairs at the start of this iteration, evaluated above
             # --- bracket update (Illinois: the side kept twice in a row has its g halved)
@@ -782,7 +930,7 @@ class CorrectionDriverVec2:
         # pairs located by the bracket: one forward + reverse at the root for dg/du and dg/dtheta
         fin = np.where(need_final)[0]
         if len(fin):
-            g_f, vdg_f, jt_f = self.vf_ind.newton_step_columns(columns(fin, u1[fin] - u1_orig_k[fin]), ind_res, v_i)
+            g_f, vdg_f, jt_f = yield ("newton", columns(fin, u1[fin] - u1_orig_k[fin]), ind_res, v_i)
             converged[fin] = True; vdg_star[fin] = vdg_f
             if jt_f is not None:
                 dg_dt_star[fin] = jt_f
