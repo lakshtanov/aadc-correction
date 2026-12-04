@@ -98,19 +98,22 @@ def markdown(folder, picks=None):
     """the table 'which method is fastest' at 1% and 0.5%; picks: {product: (method, time)} of the automatic selection"""
     short = lambda lab: (lab.replace("hybrid: δ + event time (Kovalov–Naumann), ", "").replace(" (Naumann)", "").replace(", axis", "")
                          .replace(" + Sobol", ", Sobol").replace(" + MC", ", MC"))
-    L = ["| benchmark (Greeks) | accuracy | δ-correction | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** |"
+    L = ["| benchmark (Greeks) | accuracy | δ-correction (+ coin on B4, B5) | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** |"
          + (" automatic selection |" if picks else ""), "|---" * (8 + bool(picks)) + "|"]
     for p in NAME:
         if not os.path.exists(os.path.join(folder, f"paths_{p}.json")):
             continue
         for tgt in (0.01, 0.005):
             r = summary(folder, p, tgt)
-            cells = {"δ-correction": (min(r["corr_mc"], r["corr_sobol"]), "Sobol" if r["corr_sobol"] < r["corr_mc"] else "MC"),
+            coin = p in ("credit", "lgm")                       # the default threshold integrated over the coin
+            src_c = "Sobol" if r["corr_sobol"] < r["corr_mc"] else "MC"
+            cells = {"δ-correction": (min(r["corr_mc"], r["corr_sobol"]), ("δ + coin, " if coin else "") + src_c),
                      "smoothing": (min(r["smooth_mc"] or INF, r["smooth_sobol"] or INF), "Sobol" if (r["smooth_sobol"] or INF) < (r["smooth_mc"] or INF) else "MC"),
                      "bump": (r["bump_all"], r.get("bump_src", "MC"))}
             for key, nm in (("hybrid", "hybrid"), ("gva", "GVA")):
                 cells[nm] = (r[key][1], short(r[key][0] or "")) if r[key] else (None, "")
             best = min((m for m in cells if cells[m][0] is not None), key=lambda m: cells[m][0])
+            best_lab = "δ + coin" if (best == "δ-correction" and coin) else best
             def cell(m):
                 t, v = cells[m]
                 if t is None:
@@ -118,7 +121,7 @@ def markdown(folder, picks=None):
                 txt = ft(t) + ("" if t == INF else f" ({v})")
                 return f"**{txt}**" if m == best else txt
             row = (f"| {NAME[p] + f' ({r[chr(75)]})' if tgt == 0.01 else ''} | {tgt:.1%} | {cell('δ-correction')} | {cell('hybrid')} | "
-                   f"{cell('smoothing')} | {cell('GVA')} | {cell('bump')} | **{best}** |")
+                   f"{cell('smoothing')} | {cell('GVA')} | {cell('bump')} | **{best_lab}** |")
             if picks:
                 m, t = picks.get((p, tgt), ("", None))
                 row += f" {m}" + (f": {ft(t)}" if t is not None else "") + " |"
