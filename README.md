@@ -150,12 +150,12 @@ Paths and time per estimate to an RMSE of 1% of the Greek, hybrid against all me
 | | Greek | **hybrid: MC** | **hybrid: Sobol** | smoothing, best ε (oracle): MC / Sobol | δ-correction alone: MC / Sobol | best Kovalov–Naumann method: MC / Sobol |
 |---|---|---|---|---|---|---|
 | B1 | ∂V/∂σ | **128K (10.3 s)** | **8K (0.81 s)** | 2M (1.0 s) / 1M (0.54 s) | = hybrid | GVA-integral ≈227K (≈26 s) / 32K (3.8 s) |
-| B2 | ∂V/∂ξ1 | **1M (107 s)** | **256K (16.3 s)** | 4M (1.5 s) / 4M (1.5 s) | = hybrid | GVA-local not reached / ≈2.5M (≈104 s) |
+| B2 | ∂V/∂ξ1 | **1M (107 s)** | **256K (16.3 s)** | 4M (1.5 s) / 4M (1.5 s) | = hybrid | GVA-local: not reached by 128K (5.5 s; bias 1.4%) / ≈2.5M (≈104 s) |
 | B3 | ∂V/∂σr | **1M (295 s)** | **64K (6.4 s)** | 2M (1.4 s) / 128K (0.09 s) | = hybrid | GVA-local ≈1.0M (≈69 s) / GVA-integral 64K (10.0 s) |
-| B4 | ∂V/∂λ0 | **4K (1.6 s)** | **2K (4.3 s)** | not reached by 1M / ≈70M (≈123 s) | = hybrid | event time 2nd order (quadrature) 8K (3.4 s) / 4K (3.3 s); 1st order unreachable (bias 1.3%) |
-| B4 | ∂V/∂σλ | **256K (73 s)** | **64K (20.4 s)** | ≈95G / not reached by 1M | = hybrid | event time 1st order ≈4.0M (≈14 min) / ≈55K (≈12 s) |
+| B4 | ∂V/∂λ0 | **4K (1.6 s)** | **2K (4.3 s)** | not reached by 1M (1.8 s; bias 2.5%) / ≈70M (≈123 s) | = hybrid | event time 2nd order (quadrature) 8K (3.4 s) / 4K (3.3 s); 1st order unreachable (bias 1.3%) |
+| B4 | ∂V/∂σλ | **256K (73 s)** | **64K (20.4 s)** | ≈95G (≈47 h) / not reached by 1M (1.8 s; bias 2.9%) | = hybrid | event time 1st order ≈4.0M (≈14 min) / ≈55K (≈12 s) |
 | B5 | ∂V/∂λ0 | **1K (19.0 s)** | **≤256 (55 s)** | ≈339M (≈31 min) / ≈23M (≈123 s) | = hybrid | event time, any order, 1K (19–21 s) / ≤256 (7.5 s) |
-| B6 | ∂V/∂σ | **128K (2.4 s)** | **32K (0.78 s)** | 128K (0.69 s) / 128K (0.72 s); 0.5%: not reached by 256K | ≈73K (≈3.9 h) / ≈25K (≈78 min) | not run |
+| B6 | ∂V/∂σ | **128K (2.4 s)** | **32K (0.78 s)** | 128K (0.69 s) / 128K (0.72 s); 0.5%: not reached by 256K (1.4 s) | ≈73K (≈3.9 h) / ≈25K (≈78 min) | not run |
 | timer, ξ = 0.3, 52 steps, continuous target | ∂V/∂v0 | **≈660K (≈10 s)** | **≈164K (≈2.8 s)** | — | grid target: ≈773K (≈189 s) / 32K (8.1 s) | event time 2nd order = hybrid |
 | timer, ξ = 0.3, 208 steps, continuous target | ∂V/∂v0 | → δ (grid): ≈993K (≈61 min) | → δ: ≈30K (≈121 s) | — | = hybrid (grid target) | event time 2nd order ≈855K (≈58 s) / ≈534K (≈45 s) |
 
