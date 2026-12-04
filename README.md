@@ -145,35 +145,39 @@ The one with less time to the target accuracy is used; the calibration cost is r
 | B6 | CVA of a collateralised portfolio of 5 swaps at the money, monthly margin calls (thresholds ±0.10, MTA 0.02), 10 years | Gaussian short rate (Vasicek), flat hazard rate | 120 | 240 margin-call tests: cascades, several crossings per line, flat switch functions | ∂σ, ∂r0, ∂h | CRN bump (δ: hours; smoothing: ~1% off at 256K paths) |
 | timer | call paid when the realised variance $`\int v\,dt`$ reaches $`V^*=0.04`$, T = 2 | Heston, 52 or 208 steps | 104 / 416 | one accumulator chain | ∂S0, ∂v0, ∂θ | target grid: δ; target continuous: event time (if tails allow) |
 
-Time per estimate to reach an RMSE of 1% on **all** Greeks of each table (wall clock, at most 10 cores —
-[docs/performance.md](docs/performance.md); Sobol: including the one-off pilot of the rotation). The correction,
-smoothing and the Kovalov–Naumann methods give every Greek in one run, so their time is that of the hardest Greek;
-the bump needs a pair of replays per Greek, so its time is the sum over the Greeks. The last column: the number of
-Greeks at which the correction becomes cheaper than the bump (its cost does not depend on the number of Greeks).
+### Which method is fastest
 
-| benchmark | Greeks | hybrid picks | **hybrid** | δ-correction: MC / Sobol | smoothing, best ε: MC / Sobol | best Kovalov–Naumann | CRN bump, all Greeks | correction cheaper than the bump from |
-|---|---|---|---|---|---|---|---|---|
-| B1 down-and-out (GBM) | 2 | δ | **0.81 s** | 10.3 s / 0.81 s | 1.0 s / 0.54 s | 3.8 s (GVA-integral, axis (Naumann), Sobol) | 0.43 s | ~4 Greeks |
-| B2 Phoenix (Heston) | 4 | δ | **16.3 s** | 107.4 s / 16.3 s | 1.5 s / 1.5 s | 104.3 s (GVA-local (Naumann), Sobol) | 16.2 s | ~4 Greeks |
-| B3 down-and-out (GBM + Hull–White) | 4 | δ | **6.4 s** | 295.0 s / 6.4 s | 1.4 s / 0.69 s | 10.0 s (GVA-integral, axis (Naumann), Sobol) | 10.9 s | ~2 Greeks |
-| B4 credit autocallable | 3 | coin + δ | **20.4 s** | 73.1 s / 20.4 s | not reached / not reached | 25.2 s (event time, 2nd order (quadrature), Sobol) | 94.6 s | 1 Greek |
-| B5 range accrual (LGM) | 3 | coin + δ | **32.7 s** | 32.7 s / 55.3 s | 31 min / 123.4 s | 7.5 s (event time, 1st order (drift), Sobol) | 4.6 s | ~21 Greeks |
-| B6 CVA with a CSA | 3 | CRN bump | **2.4 s (+22 s setup)** | 3.9 h / 78 min | 0.72 s / 0.72 s | not run | 2.4 s | ~5700 Greeks |
+Time per estimate to reach an RMSE of 1% and of 0.5% on **all** Greeks of the benchmark (wall clock, at most 10 cores;
+for each method the better of MC and Sobol, Sobol including its one-off pilot). The correction, smoothing and the
+Kovalov–Naumann methods give every Greek in one run; the bump needs a pair of replays per Greek, summed over the Greeks.
+The fastest method of each row is in bold.
 
-In one line each:
-- **B1**: With 2 Greeks the bump and smoothing are as fast as the correction at 1%; the correction (Sobol) wins from ~4 Greeks, and at 0.5% it is 3× faster than smoothing (∂V/∂σ: 1.3 s against 4.1 s).
-- **B2**: Smoothing is 10× faster: the autocall jump makes the corrected estimator rough, so Sobol helps the correction little (open problem).
-- **B3**: Smoothing (with the oracle ε) is fastest; the correction beats the bump from ~2 Greeks.
-- **B4**: The correction wins outright: smoothing cannot reach 1% at all, the bump is 5× slower even for 3 Greeks.
-- **B5**: Kovalov–Naumann's event time (7.5 s) and the bump (4.6 s, 3 Greeks) are fastest; the correction catches the bump at ~20 Greeks. Smoothing: 2 min.
-- **B6**: About 260 crossings per path make the correction cost hours; the bump wins up to ~5700 Greeks, so the hybrid picks it. Smoothing is fast at 1% but does not reach 0.5% on ∂V/∂σ within 256K paths.
-- **Timer option** (accumulator over 52–208 steps): with the continuous target the hybrid uses the event time of
-  Kovalov–Naumann (ξ = 0.3, 52 steps: ≈10 s against ≈189 s for δ); when its tails are too heavy it falls back to δ —
-  conservative at ξ = 0.3 with 208 steps (≈61 min against ≈58 s). Tables: [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets).
+| benchmark (Greeks) | accuracy | δ-correction | smoothing (best ε) | Kovalov–Naumann (best variant) | CRN bump | **fastest** | hybrid today |
+|---|---|---|---|---|---|---|---|
+| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | 0.54 s (Sobol) | 3.8 s (GVA-integral, Sobol) | **0.43 s (MC)** | **bump** | δ: 0.81 s (2× slower) |
+|  | 0.5% | **1.3 s (Sobol)** | 4.1 s (Sobol) | 15.3 s (GVA-integral, Sobol) | 1.7 s (MC) | **δ** | δ: 1.3 s |
+| B2 Phoenix (Heston) (4) | 1% | 16.3 s (Sobol) | **1.5 s (Sobol)** | 2 min (GVA-local, Sobol) | 16.2 s (MC) | **smoothing** | δ: 16.3 s (11× slower) |
+|  | 0.5% | 2 min (Sobol) | **16.4 s (Sobol)** | 8 min (GVA-local, Sobol) | 1 min (MC) | **smoothing** | δ: 2 min (6× slower) |
+| B3 barrier (GBM+HW) (4) | 1% | 6.4 s (Sobol) | **0.69 s (Sobol)** | 10.0 s (GVA-integral, Sobol) | 10.9 s (MC) | **smoothing** | δ: 6.4 s (9× slower) |
+|  | 0.5% | 13.6 s (Sobol) | **1.4 s (Sobol)** | 58.6 s (GVA-local, Sobol) | 43.8 s (MC) | **smoothing** | δ: 13.6 s (10× slower) |
+| B4 credit autocall (3) | 1% | **20.4 s (Sobol)** | not reached | 25.2 s (event time, 2nd order (quadrature), Sobol) | 2 min (MC) | **δ** | δ: 20.4 s |
+|  | 0.5% | **1 min (Sobol)** | not reached | not reached | 6 min (MC) | **δ** | δ: 1 min |
+| B5 range accrual (LGM) (3) | 1% | 32.7 s (MC) | 2 min (Sobol) | 7.5 s (event time, 1st order (drift), Sobol) | **4.6 s (MC)** | **bump** | δ: 32.7 s (7× slower) |
+|  | 0.5% | 55.3 s (Sobol) | 12 min (Sobol) | **7.5 s (event time, 1st order (drift), Sobol)** | 18.4 s (MC) | **K–N** | δ: 55.3 s (7× slower) |
+| B6 CVA with CSA (3) | 1% | 1.3 h (Sobol) | **0.72 s (MC)** | not run | 0.78 s (Sobol) | **smoothing** | bump: 0.78 s |
+|  | 0.5% | 5.2 h (Sobol) | not reached | not run | **7.6 s (Sobol)** | **bump** | bump: 7.6 s |
 
-Notes: smoothing uses the ε chosen against the reference (an oracle in its favour); the bump of B1–B5 has a fixed
-step whose bias is not counted, the bump of B6 has steps tuned per Greek and its bias is counted. Script:
-`benchmarks/make_summary_table.py`.
+- **No method wins everywhere.** The δ-correction is fastest on the credit autocallable (smoothing cannot reach 1% at
+  all) and on the GBM barrier at 0.5%; smoothing on the Phoenix, the Hull–White barrier and the CSA at 1%; the bump on
+  the GBM barrier at 1%, the range accrual at 1% and the CSA at 0.5%; the event time of Kovalov–Naumann on the range
+  accrual at 0.5%.
+- **The hybrid today picks by the type of discontinuity, not by measured cost** (last column): it is the fastest on the
+  credit autocallable and the CSA, and 2–11× slower than the best method elsewhere. A version that races the applicable
+  methods on calibration paths and keeps the fastest — with the unbiased correction as the referee for the bias of
+  smoothing and of the bump — is in progress.
+- Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour); the bump of B1–B5 has a fixed
+  step whose bias is not counted (B6: steps tuned per Greek, bias counted). Timer option (accumulator over many steps):
+  [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script: `benchmarks/make_summary_table.py`.
 
 All tables (1% and 0.5%, all Greeks, every method incl. the Kovalov–Naumann variants and GVA): [docs/accuracy_tables.md](docs/accuracy_tables.md). How the references, the cells and the times are defined, and the checks behind them: [docs/methodology.md](docs/methodology.md). Raw outputs and the exact commands: [results/README.md](results/README.md).
 
