@@ -74,7 +74,7 @@ method on calibration paths and picks the fastest forecast for the requested acc
 1. Candidates: the δ-correction; smoothing on a grid of ε (one ε, or the best ε per Greek); the CRN bump on a grid of
    steps (the best step per Greek; at most 4 Greeks); the hybrid δ + event time where the product declares an event —
    each with MC and with Sobol (option B, its pilot included).
-2. Calibration: each candidate on 8 MC batches and 32 Sobol scramblings of two sizes (the published results: 8, commit df9e93c), the batch size chosen for about 5 s
+2. Calibration: each candidate on 8 MC batches and 32 Sobol scramblings of two sizes, the batch size chosen for about 5 s
    per candidate (time per call = fixed + per path, from two probe sizes).
 3. Bias: the paired difference with the referee on the **same Sobol points**; the referee — the unbiased δ-correction —
    is run until its standard error is a third of the target (or 30 budgets); bias$`^2`$ estimated as
