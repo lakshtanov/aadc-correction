@@ -98,3 +98,102 @@ def tape_b2b(smooth=None):
     h = [(rel[g] * abs(par[k][1]), 2 * rel[g] * abs(par[k][1])) for k, g in zip(keys, groups)]
     bridge_factors = [[2 * NA * d + 2 * a + k for d in range(NOBS)] for a in range(NA) for k in (0, 1)]
     return dict(fn=fn, rP=rP, za=za, th=th, thv=thv, names=names, groups=groups, h=h, bridge_factors=bridge_factors)
+
+
+# ── B5b: the range accrual of benchmark 5 with a bucketed initial forward curve ────────────────────────────────────────
+NB5 = 15                                         # monthly forward buckets on [0, 1.25]: the 3M rate looks to t + 0.25
+
+
+def _bucket_weights(t0, t1):
+    """overlap of [t0, t1] with the monthly buckets [b/12, (b+1)/12): int_t0^t1 f = sum_b w_b f_b"""
+    w = np.zeros(NB5)
+    for b in range(NB5):
+        lo, hi = b / 12.0, (b + 1) / 12.0
+        w[b] = max(0.0, min(t1, hi) - max(t0, lo))
+    return w
+
+
+def tape_b5b(markup=True, smooth=None, event=False, declare=False):
+    """benchmark 5 with f(0, t) = f_b on monthly buckets (all = R0 by default). Inputs: f_1..f_15, sigma_r, lambda0,
+    sigma_lambda, then the normals z_r (N), z_lambda (N), z_E. markup: CoxDefault (coins) as benchmark 5; event: the
+    default declared as an AccumulatorEvent (the hybrid δ + event time, bench_event_time.record_lgm), declare: with
+    its threshold normal. Greeks: the 15 curve buckets, sigma_r, lambda0."""
+    import bench_lgm_range_accrual as LGM
+    from coins import CoxDefault
+    N, dt, DATE_STEPS, QUARTER = LGM.N, LGM.dt, LGM.DATE_STEPS, LGM.QUARTER
+    R0, A_MR, SIG_R, TAU, LAM0, KAP_L, THE_L, RHO_RL, SIG_L = LGM.R0, LGM.A_MR, LGM.SIG_R, LGM.TAU, LGM.LAM0, LGM.KAP_L, LGM.THE_L, LGM.RHO_RL, LGM.SIG_L
+    REC, NOTIONAL, CPN_Q, LO, HI = LGM.REC, LGM.NOTIONAL, LGM.CPN_Q, LGM.LO, LGM.HI
+    H_def, H_r = LGM.step_fn(smooth, "default"), LGM.step_fn(smooth, "rate")
+    fn = aadc.Functions(); fn.start_recording(register_switches=None if smooth else aadc.SWITCH_JUMP)
+    f = [c(R0) for _ in range(NB5)]; af = [x.mark_as_input() for x in f]
+    sr = c(SIG_R); a_sr = sr.mark_as_input()
+    l0 = c(LAM0); a_l0 = l0.mark_as_input()
+    sl = c(SIG_L); a_sl = sl.mark_as_input()
+    z = [c(0.0) for _ in range(2 * N + 1)]; za = [q.mark_as_input() for q in z]
+    zr, zl, zE = z[:N], z[N:2 * N], z[2 * N]
+    one, zero = c(1.0), c(0.0)
+    a = A_MR
+    E = -aadc.math.log(aadc.math.cdf_normal(-zE))
+    ea, B = math.exp(-a * dt), (1 - math.exp(-a * TAU)) / a
+    ou_sd = math.sqrt((1 - math.exp(-2 * a * dt)) / (2 * a))
+    x, logD, y, Lam, alive, P, acc = zero, zero, aadc.math.sqrt(l0), zero, one, zero, zero
+    rl, cA = math.sqrt(1 - RHO_RL ** 2), 1.0 + 0.5 * KAP_L * dt
+    dflt = CoxDefault() if (markup and not event) else None
+    if event:
+        from event_time import AccumulatorEvent
+        ev = AccumulatorEvent("default", threshold_normal=za[2 * N] if declare else None)
+    def lin(w):                                   # sum_b w_b f_b over the nonzero weights
+        s = zero
+        for b in np.nonzero(w)[0]:
+            s = s + c(float(w[b])) * f[b]
+        return s
+    for k in range(1, N + 1):
+        t_prev, t = (k - 1) * dt, k * dt
+        f_prev = f[min(int(t_prev * 12 + 1e-12), NB5 - 1)]                    # f(0, t_prev): its monthly bucket
+        r_prev = f_prev + sr * sr / c(2 * a * a) * c((1 - math.exp(-a * t_prev)) ** 2) + x
+        logD = logD - r_prev * c(dt)
+        lam = y * y
+        w = c(0.5 * math.sqrt(dt)) * sl * (c(RHO_RL) * zr[k - 1] + c(rl) * zl[k - 1])
+        yy = y + w
+        y = (yy + aadc.math.sqrt(yy * yy + c(4.0 * cA * dt) * (c(0.5 * KAP_L * THE_L) - c(0.125) * sl * sl))) / c(2.0 * cA)
+        x = x * c(ea) + sr * c(ou_sd) * zr[k - 1]
+        D = aadc.math.exp(logD)
+        pay_k = c(REC * NOTIONAL) * D
+        if event:
+            hit, first = ev.step(k, A_prev=Lam, rate=lam, dt=dt, threshold=E, alive=alive, pay=pay_k,
+                                 normals=[za[k - 1], za[N + k - 1]], on_date=(k in DATE_STEPS),
+                                 pay_prev=c(REC * NOTIONAL) if k == 1 else None)
+            P = P + first * pay_k
+        else:
+            hit = (dflt.step(k, A_prev=Lam, rate=lam, dt=dt, threshold=E, alive=alive, pay=pay_k, on_date=(k in DATE_STEPS))
+                   if markup else H_def(Lam + lam * c(dt) - E))
+            P = P + alive * hit * pay_k
+        alive = alive * (one - hit)
+        Lam = Lam + lam * c(dt)
+        V = sr * sr * c((1 - math.exp(-2 * a * t)) / (2 * a))
+        logP = -lin(_bucket_weights(t, t + TAU)) - c(B) * x - c(0.5 * B * B) * V - c(B / (2 * a * a) * (1 - math.exp(-a * t)) ** 2) * sr * sr
+        L = (aadc.math.exp(-logP) - one) / c(TAU)
+        if event:
+            acc = acc + aadc.iif(L > c(LO), one, zero) * aadc.iif(L < c(HI), one, zero)
+        else:
+            acc = acc + H_r(L - c(LO)) * H_r(c(HI) - L)
+        if k in DATE_STEPS:
+            P = P + alive * c(CPN_Q * NOTIONAL / QUARTER) * acc * D
+            acc = zero
+    P = P + alive * c(NOTIONAL) * aadc.math.exp(logD)
+    if dflt is not None:
+        dflt.finalize()
+    if event:
+        ev.finalize()
+    rP = P.mark_as_output(); fn.stop_recording()
+    th = af + [a_sr, a_l0]
+    thv = {a_: R0 for a_ in af}; thv.update({a_sr: SIG_R, a_l0: LAM0, a_sl: SIG_L})
+    if dflt is not None:
+        thv.update(dflt.zero_inputs())
+    names = [f"dV/df_{b + 1}" for b in range(NB5)] + ["dV/dsigma_r", "dV/dlambda0"]
+    groups = ["curve"] * NB5 + ["sigma_r", "lambda0"]
+    h = [(0.0005, 0.001)] * NB5 + [(0.0005, 0.001), (0.004, 0.008)]
+    out = dict(fn=fn, rP=rP, za=za, th=th, thv=thv, names=names, groups=groups, h=h, defaults=[dflt] if dflt is not None else [])
+    if event:
+        out["ev"] = ev
+    return out

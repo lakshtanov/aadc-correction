@@ -41,6 +41,13 @@ if PROD == "credit":
     MODES = {"correction, default directions": dict(coins="off", m_hi=int(os.environ.get("M_HI_OFF", "14"))),
              "correction, coin": dict(coins="auto")}
     H = P.H_REF
+elif PROD == "b5b":                                              # benchmark 5 with a bucketed curve (bench_buckets.py)
+    import bench_buckets as P
+    t = P.tape_b5b(markup=True); GREEKS = list(range(len(t["names"])))
+    P.NAMES = t["names"]
+    M_LO, M_HI = int(os.environ.get("M_LO", "8")), int(os.environ.get("M_HI", "11"))
+    MODES = {"correction, coin": dict(coins="auto", indicator_threads=8)}
+    H = [h for h, _ in t["h"]]
 elif PROD in ("b1b", "b2b"):                                     # bucketed benchmarks (bench_buckets.py)
     import bench_buckets as P
     t = getattr(P, f"tape_{PROD}")(); t["defaults"] = []; GREEKS = list(range(len(t["names"])))
@@ -152,6 +159,8 @@ else:
     best = rows[[k for k in rows if ("coin" in k or "all roots" in k or PROD.startswith("b")) and k.endswith("+ Sobol")][0]][-1]["mean"]
 out = dict(product=PROD, names=NAMES, greek=best, groups=GROUPS, rows=rows, bump=dict(sd=sd, time_per_path=tpath, h=[H[k] for k in GREEKS]), R=R,
            rotation_time_option_B=ROTATION_TIME, n_pilot=q.n_pilot, hybrid=HYB_INFO or None)
+from provenance import provenance
+out["provenance"] = provenance()
 if os.environ.get("OUT"):
     json.dump(out, open(os.environ["OUT"], "w"), indent=1)
 print(f"\n{PROD}: |Greek| " + "  ".join(f"{n} {g:+.4f}" for n, g in zip(NAMES, best)))
