@@ -21,7 +21,7 @@ Every benchmark below prints all the methods side by side: [which method is fast
 - [Smoothing and the CRN bump](#smoothing-and-the-crn-bump)
 - [Automatic method selection](#automatic-method-selection)
 - [Quasi-Monte Carlo](#quasi-monte-carlo)
-- [Benchmarks](#benchmarks)
+- [Benchmarks](#benchmarks) (incl. [bucket risks](#bucket-risks))
 - [Examples](#examples)
 - [QuantLib](#quantlib-compatibility)
 - [API](#api)
@@ -205,6 +205,45 @@ to ~100% on ∂V/∂λ0 for small steps.
   step whose bias is not counted (B6: steps tuned per Greek, bias counted). Timer option:
   [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script:
   `benchmarks/make_summary_table.py <inputs> markdown results/race` (the last column from the race JSON).
+
+### Bucket risks
+
+The benchmarks above have 2–4 Greeks, where a bump (two replays per Greek) is cheap. A risk report has many: the same
+products with bucketed parameters (`benchmarks/bench_buckets.py`):
+- **B1b** — the barrier of B1 with a term structure of volatility, σ on 10 buckets of 5 dates: delta + 10 bucket vegas (11 Greeks);
+- **B2b** — the Phoenix of B2 with the full Heston risk of each of the 3 assets: S, v0, θ, κ, ξ, ρ (18 Greeks).
+
+With all parameters at their B1/B2 values the tapes give bitwise the prices of B1/B2, and the bucket vegas sum to the
+vega of B1. Two accuracy targets, both shown — a bucket is small, so "1% of the bucket" is much stricter than "1% of
+the total":
+
+**Target A — each Greek within the given fraction of its group's total** (a bucket vega within 1% of the total vega):
+
+| benchmark (Greeks) | accuracy | δ-correction (+ coin on B4, B5) | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** |
+|---|---|---|---|---|---|---|---|
+| B1b barrier, 10 vega buckets + delta (11) | 1% | 0.62 s (Sobol) | n/a | **0.07 s (MC)** | 1.4 s (GVA-integral, Sobol) | 0.60 s (MC)† | **smoothing** |
+|  | 0.5% | 0.97 s (Sobol) | n/a | **0.24 s (Sobol)** | 1.8 s (GVA-integral, Sobol) | 2.4 s (MC)† | **smoothing** |
+| B2b Phoenix, full Heston risk of 3 assets (18) | 1% | 5.9 s (Sobol) | n/a | **0.62 s (Sobol)** | 34.5 s (GVA-local, Sobol) | 56.8 s (MC)† | **smoothing** |
+|  | 0.5% | 28.2 s (Sobol) | n/a | **1.6 s (Sobol)** | not reached | 227.3 s (MC)† | **smoothing** |
+
+**Target B — each Greek within the given fraction of itself** (every bucket on its own):
+
+| benchmark (Greeks) | accuracy | δ-correction (+ coin on B4, B5) | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** |
+|---|---|---|---|---|---|---|---|
+| B1b barrier, 10 vega buckets + delta (11) | 1% | **17.9 s (Sobol)** | n/a | not reached | 228.1 s (GVA-local, Sobol) | 70.0 s (MC)† | **δ-correction** |
+|  | 0.5% | **71.3 s (Sobol)** | n/a | not reached | not reached | 279.9 s (MC)† | **δ-correction** |
+| B2b Phoenix, full Heston risk of 3 assets (18) | 1% | 37.3 s (Sobol) | n/a | **29.7 s (Sobol)** | not reached | 16 min (MC)† | **smoothing** |
+|  | 0.5% | **149.2 s (Sobol)** | n/a | not reached | not reached | 63 min (MC)† | **δ-correction** |
+
+- **The bump loses with many Greeks**: on B2b it is 8–10× slower than the δ-correction under target A and 25× under
+  target B (and its step bias is not even counted); on B1b it matches the δ-correction only under target A at 1%.
+- **Smoothing** (with its best ε, an oracle) wins under target A — its bias on one bucket is small against the total —
+  and fails target B at 0.5% (its bias on a single bucket exceeds 0.5% of that bucket).
+- **The δ-correction** is the fastest under target B on B1b and at 0.5% on B2b: every Greek comes from the same run, and
+  it is unbiased per bucket.
+- Target-B times of the δ-correction are extrapolated (≈): its runs stopped when target A was met.
+
+Raw outputs and commands: `results/buckets/`; `python benchmarks/make_summary_table.py <inputs> buckets` prints both tables.
 
 All tables (1% and 0.5%, all Greeks, every method incl. the Kovalov–Naumann variants and GVA): [docs/accuracy_tables.md](docs/accuracy_tables.md). How the references, the cells and the times are defined, and the checks behind them: [docs/methodology.md](docs/methodology.md). Raw outputs and the exact commands: [results/README.md](results/README.md).
 

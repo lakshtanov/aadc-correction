@@ -21,12 +21,15 @@ from gva_drivers import GVALocal, gva_integral
 
 REF_DIR = os.environ.get("REF_DIR", "."); OUT_DIR = os.environ.get("OUT_DIR", ".")
 S_FRACS = [float(x) for x in os.environ.get("S_FRACS", "0.01,0.03,0.1,0.3").split(",")]
-GRID = {"b1": (10, 17, 16), "b2": (10, 17, 16), "b3": (10, 17, 16), "credit": (10, 15, 16), "lgm": (8, 10, 8)}
+GRID = {"b1b": (10, 17, 16), "b2b": (10, 17, 16), "b1": (10, 17, 16), "b2": (10, 17, 16), "b3": (10, 17, 16), "credit": (10, 15, 16), "lgm": (8, 10, 8)}
 for g in filter(None, os.environ.get("GRID", "").split(",")):
     p, a, b, r = g.split(":"); GRID[p] = (int(a), int(b), int(r))
 
 
 def tape(prod):
+    if prod in ("b1b", "b2b"):
+        import bench_buckets as BK
+        return getattr(BK, f"tape_{prod}")()
     if prod in ("b1", "b2", "b3"):
         import bench_slides_benchmarks as SB
         return getattr(SB, f"tape_{prod}")()
@@ -81,7 +84,7 @@ def grid_rows(t, drivers, q, idx, mlo, mhi, R, label_eps=None):
 
 if __name__ == "__main__":
     only = os.environ.get("CASES")
-    for prod in ("b1", "b3", "b2", "credit", "lgm"):
+    for prod in ("b1", "b3", "b2", "credit", "lgm", "b1b", "b2b"):
         if only and prod not in only.split(","):
             continue
         try:

@@ -84,6 +84,15 @@ def cell_rmse(rows, i, tgt, ref, calib_label):
     return (f"unreachable: bias ≥ {pct:.2f}%" if pct < 2 else f"unreachable: bias ≥ {pct:.0f}%") + f" ({ftime(tmax)} at {fmt_n(nmax)})"
 
 
+def group_scale(G, groups=None):
+    """the size against which a Greek's error is measured: |Greek|, or for a bucketed Greek the sum of |Greek| over its
+    group (the parallel risk: a bucket vega within 1% of the total vega)"""
+    G = [abs(g) for g in G]
+    if not groups:
+        return G
+    return [sum(G[j] for j, g in enumerate(groups) if g == groups[k]) for k in range(len(G))]
+
+
 def with_rmse(r, R, G):
     r = dict(r, R=r.get("R", R))
     r["rmse"] = [math.sqrt(sd ** 2 * (r["R"] - 1) / r["R"] + (m - g) ** 2) for sd, m, g in zip(r["std"], r["mean"], G)]
@@ -121,6 +130,7 @@ def table(folder, prod):
         last = P["rows"][key[0]][-1] if key else None
         REF_SE = [s_ / math.sqrt(last["R"]) for s_ in last["std"]] if last else None
     P["rows"] = {k: v for k, v in P["rows"].items() if "default directions" not in k}
+    SC = group_scale(G, P.get("groups"))
     rot = P["rotation_time_option_B"]
     S = {"smoothing + MC": [], "smoothing + Sobol": []}
     # smoothing's Sobol ordering (bench_smoothing_paths.py): the Brownian bridge where the layout is known (B1-B3, no
@@ -155,26 +165,26 @@ def table(folder, prod):
                 rr = [with_rmse(x, x.get("R", P.get("R", 8)), G) for x in rows]
                 setup = (P.get("hybrid") or {}).get("setup", 0.0) + (rot if k.endswith("+ Sobol") else 0.0)
                 lines.append(f"| **{k.replace('hybrid (auto)', 'auto-select')}** (setup {ftime(setup)}) | " +
-                             " | ".join(f"**{cell_rmse(rr, i, tgt * abs(G[i]), G, 'ε')}**" for i in range(len(names))) + " |")
+                             " | ".join(f"**{cell_rmse(rr, i, tgt * SC[i], G, 'ε')}**" for i in range(len(names))) + " |")
         if HY and HY["bitwise"]:
             for src, extra in (("MC", 0.0), ("Sobol", rot)):
                 rows = P["rows"].get(f"{HY['row']} + {src}")
                 if rows:
                     lines.append(f"| **auto-select + {src}{', option B' if src == 'Sobol' else ''}** | " +
-                                 " | ".join(f"**{cell_corr(rows, i, tgt * abs(G[i]), extra)}**" for i in range(len(names))) + " |")
+                                 " | ".join(f"**{cell_corr(rows, i, tgt * SC[i], extra)}**" for i in range(len(names))) + " |")
         # 2) smoothing, 3) the correction, 4) Kovalov-Naumann
         for k, rows in S.items():
             if rows:
-                lines.append(f"| {k} | " + " | ".join(cell_rmse(rows, i, tgt * abs(G[i]), G, "ε") for i in range(len(names))) + " |")
+                lines.append(f"| {k} | " + " | ".join(cell_rmse(rows, i, tgt * SC[i], G, "ε") for i in range(len(names))) + " |")
         for k, rows in P["rows"].items():
             if k.startswith("hybrid"):
                 continue
             sob = k.endswith("+ Sobol")
             lab = k + (", option B" if sob else "").replace(", option A", ", option A (model layout)")
             lab = f"**{lab}**" if sob else lab.replace(", option A", ", option A (model layout)")
-            lines.append(f"| {lab} | " + " | ".join(cell_corr(rows, i, tgt * abs(G[i]), rot if sob else 0.0) for i in range(len(names))) + " |")
+            lines.append(f"| {lab} | " + " | ".join(cell_corr(rows, i, tgt * SC[i], rot if sob else 0.0) for i in range(len(names))) + " |")
         for lab, rows in KN.items():
-            lines.append(f"| {lab} | " + " | ".join(cell_rmse(rows, i, tgt * abs(G[i]), G, "s") for i in range(len(names))) + " |")
+            lines.append(f"| {lab} | " + " | ".join(cell_rmse(rows, i, tgt * SC[i], G, "s") for i in range(len(names))) + " |")
     return "\n".join(lines)
 
 
