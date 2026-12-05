@@ -31,6 +31,27 @@ CHUNK = 1 << 17
 if PROD == "credit":
     import bench_cox_coins as P
     GREEKS = [2, 3, 0]                                          # dV/dlambda0, dV/dsigma_lambda, dV/dS1
+elif PROD == "b5b":                                             # benchmark 5 with a bucketed curve (bench_buckets.py)
+    import bench_buckets as BK
+
+    class P:
+        NAMES = BK.tape_b5b(markup=False)["names"]
+
+        @staticmethod
+        def record(markup=False, smooth=None):
+            return BK.tape_b5b(markup=False, smooth=smooth)
+    GREEKS = list(range(len(P.NAMES)))
+elif PROD in ("b1b", "b2b"):                                    # bucketed benchmarks (bench_buckets.py)
+    import bench_buckets as BK
+    _tapeb = getattr(BK, f"tape_{PROD}")
+
+    class P:
+        NAMES = _tapeb()["names"]
+
+        @staticmethod
+        def record(markup=False, smooth=None):
+            return _tapeb(smooth=smooth)
+    GREEKS = list(range(len(P.NAMES)))
 elif PROD in ("b1", "b2", "b3"):                                # benchmarks 1-3 (bench_slides_benchmarks.py)
     import bench_slides_benchmarks as SB
     _tape = getattr(SB, f"tape_{PROD}")
@@ -122,4 +143,6 @@ for tgt in (0.01, 0.005):
                 line += f" | {setup}: >{2**M_HI:,} (best RMSE {100*b['rmse'][i]/abs(REF[i]):.2f}% at eps {b['eps']:g}, N {b['N']:,})"
         print(line, flush=True)
 if os.environ.get("OUT"):
-    json.dump(dict(product=PROD, names=NAMES, ref=REF.tolist(), R=R, eps=EPS, rows=rows), open(os.environ["OUT"], "w"), indent=1)
+    from provenance import provenance
+    json.dump(dict(product=PROD, names=NAMES, ref=REF.tolist(), R=R, eps=EPS, rows=rows, provenance=provenance()),
+              open(os.environ["OUT"], "w"), indent=1)

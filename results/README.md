@@ -1,5 +1,9 @@
 # Results — catalogue
 
+**Manifest:** [MANIFEST.md](MANIFEST.md) — every file, the script and the code commit that produced it, and where it is used
+(rebuild: `python benchmarks/make_manifest.py > results/MANIFEST.md`). Since the bucket-risk runs every JSON also carries a
+`provenance` field (code commit, uncommitted changes, script, settings: `benchmarks/provenance.py`).
+
 Raw outputs (JSON and logs) behind every number published in this repository and in the paper draft. For each result:
 the file, the script and command that produced it, and where it is used. All runs: 10 threads, `OPENBLAS_NUM_THREADS=1`,
 compiled tapes; times are machine-dependent. Logs are the scripts' standard output (AADC licence banners removed).
@@ -99,3 +103,17 @@ pilot of option B keeps its previous measurement (see the `note` in `paths_lgm.j
 times of the hybrid rows (`accuracy/kn_<credit,lgm>.json`, field `pilot_time_event`).
 Command: `PRODUCTS=<p> BUDGET=5 OUT=race_<p>.json python benchmarks/bench_race.py`. Used in: README "Which method is
 fastest", [docs/auto_select.md](../docs/auto_select.md).
+
+## 11. Bucket risks (`buckets/`)
+Benchmarks 1 and 2 with bucketed parameters (`benchmarks/bench_buckets.py`): `paths_b1b/b2b` (the correction, MC and Sobol,
+and the per-Greek CRN bump), `smooth_b1b/b2b`, `kn_b1b/b2b` (GVA). The paths runs stop when every Greek is within 0.5% of
+its group's total (target A). Commands:
+```
+C="R=32 R_HI=16 M_RSWITCH=15 STOP_TARGET=0.005 N_PILOT=512 M_LO=8"
+env $C PRODUCT=b1b M_HI=20 OUT=paths_b1b.json python benchmarks/bench_paths_for_accuracy.py
+env $C NO_OPTION_A=1 PRODUCT=b2b M_HI=20 OUT=paths_b2b.json python benchmarks/bench_paths_for_accuracy.py
+PRODUCT=<b1b|b2b> REF_JSON=paths_<p>.json EPS=0.01,0.03,0.1,0.3,1,3 M_LO=10 M_HI=21 R=16 OUT=smooth_<p>.json python benchmarks/bench_smoothing_paths.py
+REF_DIR=. OUT_DIR=. CASES=b1b,b2b S_FRACS=0.03,0.1,0.3 python benchmarks/bench_kn_paths.py
+python benchmarks/make_summary_table.py . buckets
+```
+Used in: README "Bucket risks".

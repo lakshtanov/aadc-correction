@@ -77,7 +77,7 @@ def race_picks(folder, race_dir, target=0.01):
         b = json.load(open(rf))[p]["best"]; m, src = b["method"], b["source"]
         r = summary(folder, p, target)
         P = json.load(open(os.path.join(folder, f"paths_{p}.json"))); G = P["greek"]; K = len(P["names"])
-        tg = [target * abs(g) for g in G]
+        tg = [target * x for x in M.group_scale(G, P.get("groups"))]
         if m == "delta":
             t, lab = (r["corr_sobol"] if src == "Sobol" else r["corr_mc"]), ("δ + coin" if p in ("credit", "lgm") else "δ-correction")
         elif m.startswith("smoothing"):
@@ -100,7 +100,7 @@ def race_picks(folder, race_dir, target=0.01):
 
 def summary(folder, prod, target=0.01):
     P = json.load(open(os.path.join(folder, f"paths_{prod}.json"))); names, G = P["names"], P["greek"]
-    K = len(names); rot = P.get("rotation_time_option_B", 0.0); tg = [target * abs(g) for g in G]
+    K = len(names); rot = P.get("rotation_time_option_B", 0.0); tg = [target * x for x in M.group_scale(G, P.get("groups"))]
     out = dict(prod=prod, K=K)
     corr = {k: v for k, v in P["rows"].items() if not k.startswith("hybrid") and "option A" not in k}
     mc = [v for k, v in corr.items() if k.endswith("+ MC")][0]; sb = [v for k, v in corr.items() if k.endswith("+ Sobol")][0]
@@ -149,6 +149,7 @@ def summary(folder, prod, target=0.01):
 
 NAME = {"b1": "B1 barrier (GBM)", "b2": "B2 Phoenix (Heston)", "b3": "B3 barrier (GBM + Hull–White)", "credit": "B4 credit autocallable",
         "lgm": "B5 range accrual (LGM)", "cva_csa": "B6 CVA with a CSA"}
+NAME_BUCKETS = {"b1b": "B1b barrier, 10 vega buckets + delta", "b2b": "B2b Phoenix, full Heston risk of 3 assets"}
 
 
 def ft(t):
@@ -157,13 +158,13 @@ def ft(t):
     return f"{t:.2f} s" if t < 1 else f"{t:.1f} s" if t < 600 else f"{t / 60:.0f} min" if t < 7200 else f"{t / 3600:.1f} h"
 
 
-def markdown(folder, picks=None):
+def markdown(folder, picks=None, names=None):
     """the table 'which method is fastest' at 1% and 0.5%; picks: {product: (method, time)} of the automatic selection"""
     short = lambda lab: (lab.replace("hybrid: δ + event time (Kovalov–Naumann), ", "").replace(" (Naumann)", "").replace(", axis", "")
                          .replace(" + Sobol", ", Sobol").replace(" + MC", ", MC"))
     L = ["| benchmark (Greeks) | accuracy | δ-correction (+ coin on B4, B5) | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** |"
          + (" automatic selection |" if picks else ""), "|---" * (8 + bool(picks)) + "|"]
-    for p in NAME:
+    for p in (names or NAME):
         if not os.path.exists(os.path.join(folder, f"paths_{p}.json")):
             continue
         for tgt in (0.01, 0.005):
@@ -183,7 +184,7 @@ def markdown(folder, picks=None):
                     return "n/a" if m == "hybrid" else "not run"
                 txt = ft(t) + ("" if t == INF else f" ({v})") + ("†" if (m == "bump" and p != "cva_csa" and t != INF) else "")
                 return f"**{txt}**" if m == best else txt
-            row = (f"| {NAME[p] + f' ({r[chr(75)]})' if tgt == 0.01 else ''} | {tgt:.1%} | {cell('δ-correction')} | {cell('hybrid')} | "
+            row = (f"| {(names or NAME)[p] + f' ({r[chr(75)]})' if tgt == 0.01 else ''} | {tgt:.1%} | {cell('δ-correction')} | {cell('hybrid')} | "
                    f"{cell('smoothing')} | {cell('GVA')} | {cell('bump')} | **{best_lab}** |")
             if picks:
                 m, t = picks.get((p, tgt), ("", None))
@@ -194,7 +195,19 @@ def markdown(folder, picks=None):
 
 if __name__ == "__main__":
     folder = sys.argv[1]
-    if len(sys.argv) > 2 and sys.argv[2] == "markdown":
+    if len(sys.argv) > 2 and sys.argv[2] == "buckets":                  # the bucketed benchmarks (bench_buckets.py)
+        import tempfile, shutil
+        print("Target: each Greek within the given fraction of its group's total (e.g. a bucket vega within 1% of the total vega)\n")
+        print(markdown(folder, None, NAME_BUCKETS))
+        tmp = tempfile.mkdtemp()                                         # the same runs, each Greek against itself
+        for f in glob.glob(os.path.join(folder, "*.json")):
+            d = json.load(open(f))
+            if os.path.basename(f).startswith("paths_"):
+                d["groups"] = None
+            json.dump(d, open(os.path.join(tmp, os.path.basename(f)), "w"))
+        print("\nTarget: each Greek within the given fraction of itself (every bucket on its own)\n")
+        print(markdown(tmp, None, NAME_BUCKETS)); shutil.rmtree(tmp)
+    elif len(sys.argv) > 2 and sys.argv[2] == "markdown":
         race_dir = sys.argv[3] if len(sys.argv) > 3 else None          # results/race: the column of the automatic selection
         print(markdown(folder, race_picks(folder, race_dir) if race_dir else None))
     else:

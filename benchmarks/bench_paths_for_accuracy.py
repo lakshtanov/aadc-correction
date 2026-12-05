@@ -41,6 +41,20 @@ if PROD == "credit":
     MODES = {"correction, default directions": dict(coins="off", m_hi=int(os.environ.get("M_HI_OFF", "14"))),
              "correction, coin": dict(coins="auto")}
     H = P.H_REF
+elif PROD == "b5b":                                              # benchmark 5 with a bucketed curve (bench_buckets.py)
+    import bench_buckets as P
+    t = P.tape_b5b(markup=True); GREEKS = list(range(len(t["names"])))
+    P.NAMES = t["names"]
+    M_LO, M_HI = int(os.environ.get("M_LO", "8")), int(os.environ.get("M_HI", "11"))
+    MODES = {"correction, coin": dict(coins="auto", indicator_threads=8)}
+    H = [h for h, _ in t["h"]]
+elif PROD in ("b1b", "b2b"):                                     # bucketed benchmarks (bench_buckets.py)
+    import bench_buckets as P
+    t = getattr(P, f"tape_{PROD}")(); t["defaults"] = []; GREEKS = list(range(len(t["names"])))
+    P.NAMES = t["names"]
+    M_LO, M_HI = int(os.environ.get("M_LO", "8")), int(os.environ.get("M_HI", "16"))
+    MODES = {"correction": dict()}
+    H = [h for h, _ in t["h"]]
 elif PROD in ("b1", "b2", "b3"):                                 # benchmarks 1-3 (bench_slides_benchmarks.py)
     import bench_slides_benchmarks as P
     t = getattr(P, f"tape_{PROD}")(); t["defaults"] = []; GREEKS = list(range(len(t["names"])))
@@ -80,6 +94,16 @@ def make(kw):
 
 
 HYB_INFO = {}
+GROUPS = [t["groups"][k] for k in GREEKS] if t.get("groups") else None
+
+
+def group_scale(G):
+    """the size against which a Greek's error is measured: |Greek|, or for a bucketed Greek the sum of |Greek| over its
+    group (the parallel risk: a bucket vega within 1% of the total vega)"""
+    G = np.abs(np.asarray(G, dtype=float))
+    if not GROUPS:
+        return G
+    return np.array([G[[j for j, g in enumerate(GROUPS) if g == GROUPS[k]]].sum() for k in range(len(G))])
 
 
 if ONLY_MODES:
@@ -113,7 +137,7 @@ for name, kw in MODES.items():
             est = np.array(est)
             res.append(dict(N=N, mean=est.mean(0).tolist(), std=est.std(0, ddof=1).tolist(), time=tm / RR, R=RR))
             print(f"  {name} + {src} N=2^{m}: std " + " ".join(f"{x:.3g}" for x in est.std(0, ddof=1)) + f"  {tm/RR:.1f}s (R={RR})", flush=True)
-            if STOP > 0 and np.all(est.std(0, ddof=1) <= STOP * np.abs(est.mean(0))):
+            if STOP > 0 and np.all(est.std(0, ddof=1) <= STOP * group_scale(est.mean(0))):
                 break
         rows[f"{name} + {src}"] = res
 from aadc_extensions import compile_tape
@@ -133,15 +157,17 @@ if os.environ.get("REF_GREEK"):                                     # an externa
     best = [float(x) for x in os.environ["REF_GREEK"].split(",")]
 else:
     best = rows[[k for k in rows if ("coin" in k or "all roots" in k or PROD.startswith("b")) and k.endswith("+ Sobol")][0]][-1]["mean"]
-out = dict(product=PROD, names=NAMES, greek=best, rows=rows, bump=dict(sd=sd, time_per_path=tpath, h=[H[k] for k in GREEKS]), R=R,
+out = dict(product=PROD, names=NAMES, greek=best, groups=GROUPS, rows=rows, bump=dict(sd=sd, time_per_path=tpath, h=[H[k] for k in GREEKS]), R=R,
            rotation_time_option_B=ROTATION_TIME, n_pilot=q.n_pilot, hybrid=HYB_INFO or None)
+from provenance import provenance
+out["provenance"] = provenance()
 if os.environ.get("OUT"):
     json.dump(out, open(os.environ["OUT"], "w"), indent=1)
 print(f"\n{PROD}: |Greek| " + "  ".join(f"{n} {g:+.4f}" for n, g in zip(NAMES, best)))
 for target in (0.01, 0.005):
     print(f"\nRMSE <= {target:.1%} of |Greek|  (paths (time per estimate)):")
     for k, n in enumerate(NAMES):
-        tgt = target * abs(best[k])
+        tgt = target * group_scale(best)[k]
         line = f"  {n:17s} bump (CRN, MC): {math.ceil((sd[k]/tgt)**2):>12,d} ({(sd[k]/tgt)**2*tpath[k]:.2f}s)"
         for name, res in rows.items():
             hit = next((x for x in res if x["std"][k] <= tgt), None)
