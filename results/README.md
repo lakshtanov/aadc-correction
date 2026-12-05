@@ -1,5 +1,9 @@
 # Results — catalogue
 
+**Manifest:** [MANIFEST.md](MANIFEST.md) — every file, the script and the code commit that produced it, and where it is used
+(rebuild: `python benchmarks/make_manifest.py > results/MANIFEST.md`). Since the bucket-risk runs every JSON also carries a
+`provenance` field (code commit, uncommitted changes, script, settings: `benchmarks/provenance.py`).
+
 Raw outputs (JSON and logs) behind every number published in this repository and in the paper draft. For each result:
 the file, the script and command that produced it, and where it is used. All runs: 10 threads, `OPENBLAS_NUM_THREADS=1`,
 compiled tapes; times are machine-dependent. Logs are the scripts' standard output (AADC licence banners removed).
