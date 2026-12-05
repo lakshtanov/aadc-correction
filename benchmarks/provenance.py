@@ -12,5 +12,6 @@ def provenance(keys=("PRODUCT", "R", "R_HI", "M_LO", "M_HI", "M_RSWITCH", "STOP_
         except Exception:
             return ""
     return dict(commit=git("rev-parse", "HEAD"), dirty=bool(git("status", "--porcelain", "--untracked-files=no")),
-                script=os.path.basename(sys.argv[0]), env={k: os.environ[k] for k in keys if k in os.environ},
+                script=os.path.basename(sys.argv[0]),
+                env={k: (os.path.basename(os.environ[k]) if "/" in os.environ[k] else os.environ[k]) for k in keys if k in os.environ},
                 date=datetime.datetime.now().isoformat(timespec="seconds"))

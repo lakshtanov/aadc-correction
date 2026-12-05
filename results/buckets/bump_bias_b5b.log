@@ -1,0 +1,33 @@
+  scrambling 0
+  scrambling 1
+  scrambling 2
+  scrambling 3
+  scrambling 4
+  scrambling 5
+  scrambling 6
+  scrambling 7
+  scrambling 8
+  scrambling 9
+  scrambling 10
+  scrambling 11
+  scrambling 12
+  scrambling 13
+  scrambling 14
+  scrambling 15
+dV/df_1          δ -8.33607  bump(h=0.0005) − δ -0.00032 ± 0.00060  = -0.00% of itself, -0.000% of its group
+dV/df_2          δ -8.35379  bump(h=0.0005) − δ -0.00529 ± 0.01288  = -0.06% of itself, -0.005% of its group
+dV/df_3          δ -8.44542  bump(h=0.0005) − δ +0.03298 ± 0.03313  = +0.39% of itself, +0.032% of its group
+dV/df_4          δ -8.48016  bump(h=0.0005) − δ +0.15509 ± 0.05592  = +1.83% of itself, +0.153% of its group
+dV/df_5          δ -8.60194  bump(h=0.0005) − δ +0.16712 ± 0.08181  = +1.94% of itself, +0.164% of its group
+dV/df_6          δ -8.64948  bump(h=0.0005) − δ +0.10979 ± 0.10120  = +1.27% of itself, +0.108% of its group
+dV/df_7          δ -8.54508  bump(h=0.0005) − δ -0.10236 ± 0.09763  = -1.20% of itself, -0.101% of its group
+dV/df_8          δ -8.50652  bump(h=0.0005) − δ -0.17515 ± 0.07136  = -2.06% of itself, -0.172% of its group
+dV/df_9          δ -8.46375  bump(h=0.0005) − δ -0.10216 ± 0.09015  = -1.21% of itself, -0.100% of its group
+dV/df_10         δ -8.34202  bump(h=0.0005) − δ -0.08006 ± 0.09190  = -0.96% of itself, -0.079% of its group
+dV/df_11         δ -8.30369  bump(h=0.0005) − δ -0.14597 ± 0.11288  = -1.76% of itself, -0.144% of its group
+dV/df_12         δ -8.27012  bump(h=0.0005) − δ -0.13607 ± 0.10538  = -1.65% of itself, -0.134% of its group
+dV/df_13         δ -0.21053  bump(h=0.0005) − δ -0.12678 ± 0.11221  = -60.22% of itself, -0.125% of its group
+dV/df_14         δ -0.12595  bump(h=0.0005) − δ -0.02439 ± 0.10054  = -19.37% of itself, -0.024% of its group
+dV/df_15         δ -0.04310  bump(h=0.0005) − δ +0.02192 ± 0.05357  = +50.86% of itself, +0.022% of its group
+dV/dsigma_r      δ -160.53531  bump(h=0.0005) − δ +0.67517 ± 0.40707  = +0.42% of itself, +0.421% of its group
+dV/dlambda0      δ -37.45036  bump(h=0.004) − δ +2.53088 ± 2.03196  = +6.76% of itself, +6.758% of its group
