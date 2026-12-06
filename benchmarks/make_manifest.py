@@ -13,6 +13,8 @@ RULES = [
     ("accuracy/paths_*", "benchmarks/bench_paths_for_accuracy.py", "docs/accuracy_tables.md B1-B5; README 'Which method is fastest'"),
     ("accuracy/smooth_*", "benchmarks/bench_smoothing_paths.py", "docs/accuracy_tables.md B1-B5 (smoothing rows); README"),
     ("accuracy/kn_*", "benchmarks/bench_kn_paths.py", "docs/accuracy_tables.md B1-B5 (GVA, hybrid rows); README"),
+    ("bump_bias/bump_bias_mc_*", "benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm)", "README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5)"),
+    ("bump_bias/bump_bias_*", "benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096)", "README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias)"),
     ("buckets/bump_bias_*", "benchmarks/bench_bump_bias.py (PRODUCT=b5b)", "README 'Bucket risks' (the bias of the fixed-step bump on B5b)"),
     ("buckets/paths_*", "benchmarks/bench_paths_for_accuracy.py (PRODUCT=b1b|b2b|b5b)", "README 'Bucket risks'"),
     ("buckets/smooth_*", "benchmarks/bench_smoothing_paths.py (PRODUCT=b1b|b2b|b5b)", "README 'Bucket risks'"),

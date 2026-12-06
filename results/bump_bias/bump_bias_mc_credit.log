@@ -1,0 +1,6 @@
+credit dV/dlambda0      h  (step 0.004): bump -38.98164 ± 0.11564 (2.04e+07 paths, 301s) − δ -39.10160 ± 0.00345 = +0.307% ± 0.296% of the Greek
+credit dV/dlambda0      2h (step 0.008): bump -38.98739 ± 0.14821 (6.55e+06 paths, 303s) − δ -39.10160 ± 0.00345 = +0.292% ± 0.379% of the Greek
+credit dV/dsigma_lambda h  (step 0.02): bump -0.77456 ± 0.01339 (2.48e+07 paths, 301s) − δ -0.76945 ± 0.00063 = -0.664% ± 1.742% of the Greek
+credit dV/dsigma_lambda 2h (step 0.04): bump -0.77183 ± 0.00875 (2.96e+07 paths, 300s) − δ -0.76945 ± 0.00063 = -0.309% ± 1.141% of the Greek
+credit dV/dS1           h  (step 0.5): bump -0.20155 ± 0.00112 (9.96e+06 paths, 304s) − δ -0.19948 ± 0.00020 = -1.041% ± 0.569% of the Greek
+credit dV/dS1           2h (step 1): bump -0.20070 ± 0.00062 (1.64e+07 paths, 301s) − δ -0.19948 ± 0.00020 = -0.615% ± 0.326% of the Greek

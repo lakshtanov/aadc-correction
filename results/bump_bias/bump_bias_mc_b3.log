@@ -1,0 +1,8 @@
+b3     dV/dS0           h  (step 0.5): bump +0.83826 ± 0.00078 (5.24e+06 paths, 29s) − δ +0.83816 ± 0.00012 = +0.012% ± 0.095% of the Greek
+b3     dV/dS0           2h (step 1): bump +0.83814 ± 0.00074 (3.15e+06 paths, 10s) − δ +0.83816 ± 0.00012 = -0.003% ± 0.089% of the Greek
+b3     dV/dsigma        h  (step 0.0025): bump +18.79854 ± 0.02668 (9.33e+07 paths, 303s) − δ +18.78260 ± 0.00862 = +0.085% ± 0.149% of the Greek
+b3     dV/dsigma        2h (step 0.005): bump +18.82625 ± 0.01986 (9.33e+07 paths, 303s) − δ +18.78260 ± 0.00862 = +0.232% ± 0.115% of the Greek
+b3     dV/dr0           h  (step 0.0005): bump +59.06938 ± 0.05891 (3.15e+07 paths, 101s) − δ +59.02420 ± 0.00785 = +0.077% ± 0.101% of the Greek
+b3     dV/dr0           2h (step 0.001): bump +58.96441 ± 0.05803 (1.57e+07 paths, 55s) − δ +59.02420 ± 0.00785 = -0.101% ± 0.099% of the Greek
+b3     dV/dsigma_r      h  (step 0.0005): bump -4.25405 ± 0.01880 (9.23e+07 paths, 301s) − δ -4.24460 ± 0.00352 = -0.223% ± 0.451% of the Greek
+b3     dV/dsigma_r      2h (step 0.001): bump -4.24781 ± 0.01348 (9.02e+07 paths, 301s) − δ -4.24460 ± 0.00352 = -0.076% ± 0.328% of the Greek

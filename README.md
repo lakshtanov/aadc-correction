@@ -184,13 +184,18 @@ picks for 1%, and the measured time of that choice.
 | B6 CVA with a CSA (3) | 1% | 78 min (Sobol) | n/a | **1.4 s (MC)** | not run | 1.8 s (MC) | **smoothing** | CRN bump, MC: 1.8 s |
 |  | 0.5% | 5.2 h (Sobol) | n/a | not reached | not run | **7.3 s (Sobol)** | **bump** |  |
 
-† fixed step (B1–B5): the bias of the step is not counted — optimistic for the bump; on B5 the race measures it at up
-to ~100% on ∂V/∂λ0 for small steps.
+† fixed step (B1–B5): its bias is not in the time; it is measured separately, by the same step on $`10^6`$–$`2\cdot10^8`$ MC
+paths against the δ-correction reference (`benchmarks/bench_bump_bias_mc.py`, `results/bump_bias/`). At the step of the
+table it is zero within its standard error on every Greek of B1–B5: |bias| ≤ 0.34%, s.e. 0.1–0.6% of the Greek (B4
+∂V/∂σλ: s.e. 1.7%; B4 ∂V/∂S1: −1.0% ± 0.6%). Hence the bump's wins on B1 and B5 at 1% stand; at 0.5% on B5 the bias
+of ∂V/∂λ0 (+0.34% ± 0.42%) is not resolved against the target. The ~100% the race measured on B5 ∂V/∂λ0 is for much smaller
+steps (0.3–1% of λ0): on a few hundred calibration paths no default flips under such a step and the bump misses the
+jump term entirely; the step must be large enough for defaults to flip.
 
 - **No method wins everywhere.** The δ-correction **with the coin** (the default threshold integrated exactly) is
   fastest on the credit autocallable (smoothing and GVA are not reached by 1M paths there) and the δ-correction on the
   GBM barrier at 0.5%; smoothing (with the best ε) on the Phoenix, the Hull–White barrier and the CSA at 1%; the bump
-  (fixed step, bias not counted) on the GBM barrier and the range accrual, and (steps tuned, bias counted) on the CSA
+  (fixed step, its bias measured: zero within 0.1–0.4%) on the GBM barrier and the range accrual, and (steps tuned, bias counted) on the CSA
   at 0.5%. The hybrid δ + event time applies where an accumulator crosses a threshold (B4, B5, the timer); on B4 and
   B5 the δ-correction with the coin is cheaper, on the timer the hybrid is the method ([docs/hybrid.md](docs/hybrid.md)).
 - **The automatic selection (race)** measures every applicable method on calibration paths, with the δ-correction as
@@ -202,7 +207,7 @@ to ~100% on ∂V/∂λ0 for small steps.
   work (smoothing on B4, the δ-correction on B6), but does not rank close methods reliably. Its calibration costs
   2–25 min: it pays only when reused. Details: [docs/auto_select.md](docs/auto_select.md), raw outputs `results/race/`.
 - Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour); the bump of B1–B5 has a fixed
-  step whose bias is not counted (B6: steps tuned per Greek, bias counted). Timer option:
+  step whose bias is measured separately (†), not in its time (B6: steps tuned per Greek, bias counted). Timer option:
   [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script:
   `benchmarks/make_summary_table.py <inputs> markdown results/race` (the last column from the race JSON).
 

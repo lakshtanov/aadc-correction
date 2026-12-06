@@ -1,0 +1,6 @@
+lgm    dV/dR0           h  (step 0.0005): bump -101.48562 ± 0.10143 (6.55e+06 paths, 301s) − δ -101.67468 ± 0.06919 = +0.186% ± 0.121% of the Greek
+lgm    dV/dR0           2h (step 0.001): bump -101.65750 ± 0.10079 (6.16e+06 paths, 185s) − δ -101.67468 ± 0.06919 = +0.017% ± 0.120% of the Greek
+lgm    dV/dsigma_r      h  (step 0.0005): bump -160.32800 ± 0.15503 (1.84e+06 paths, 180s) − δ -160.54608 ± 0.07154 = +0.136% ± 0.106% of the Greek
+lgm    dV/dsigma_r      2h (step 0.001): bump -160.00638 ± 0.15842 (1.57e+06 paths, 72s) − δ -160.54608 ± 0.07154 = +0.336% ± 0.108% of the Greek
+lgm    dV/dlambda0      h  (step 0.004): bump -37.31926 ± 0.15608 (1.10e+07 paths, 302s) − δ -37.44783 ± 0.00289 = +0.343% ± 0.417% of the Greek
+lgm    dV/dlambda0      2h (step 0.008): bump -37.32700 ± 0.14327 (6.55e+06 paths, 300s) − δ -37.44783 ± 0.00289 = +0.323% ± 0.383% of the Greek
