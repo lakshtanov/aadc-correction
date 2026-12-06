@@ -242,7 +242,7 @@ the total":
 |---|---|---|---|---|---|---|---|
 | B1b barrier, 10 vega buckets + delta (11) | 1% | **17.9 s (Sobol)** | n/a | not reached | 228.1 s (GVA-local, Sobol) | 70.0 s (MC)† | **δ-correction** |
 |  | 0.5% | **71.3 s (Sobol)** | n/a | not reached | not reached | 279.9 s (MC)† | **δ-correction** |
-| B2b Phoenix, full Heston risk of 3 assets (18) | 1% | 37.3 s (Sobol) | n/a | **29.7 s (Sobol)** | not reached | 16 min (MC)† | **smoothing** |
+| B2b Phoenix, full Heston risk of 3 assets (18) | 1% | 37.3 s (Sobol) | n/a | **30.2 s (Sobol)** | not reached | 16 min (MC)† | **smoothing** |
 |  | 0.5% | **149.2 s (Sobol)** | n/a | not reached | not reached | 63 min (MC)† | **δ-correction** |
 | B5b range accrual, 15 forward-curve buckets + σr + λ0 (17) | 1% | **16 min (δ + coin, MC)** | not reached | not reached | not reached | 85 min (MC)† | **δ + coin** |
 |  | 0.5% | **66 min (δ + coin, MC)** | not reached | not reached | not reached | 5.7 h (MC)† | **δ + coin** |
