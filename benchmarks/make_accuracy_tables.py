@@ -52,8 +52,21 @@ SMOOTH_BRIDGE = {"b1", "b2", "b3"}     # products whose smoothing + Sobol used t
 REF_SE = None          # standard errors of the reference Greeks (set per table): part of every significance test
 
 
+def ok_rows(rows, i, tgt, ref):
+    """rows of a biased method whose RMSE <= tgt, the bias of each eps taken from its largest N minus the noise of that
+    mean (the least noisy estimate). With each cell's own mean, a bias close to the target lets the cheapest passing
+    cell be the one whose noise happened to lower the bias -- a selection effect in favour of the biased method."""
+    bias_e = {}
+    for r in rows:
+        e = r.get("eps", 0.0)
+        if e not in bias_e or r["N"] > bias_e[e][0]:
+            d2 = (r["mean"][i] - ref[i]) ** 2 - r["std"][i] ** 2 / r.get("R", 16)
+            bias_e[e] = (r["N"], math.sqrt(max(d2, 0.0)))
+    return [r for r in rows if math.hypot(r["std"][i], bias_e[r.get("eps", 0.0)][1]) <= tgt]
+
+
 def cell_rmse(rows, i, tgt, ref, calib_label):
-    ok = [r for r in rows if r["rmse"][i] <= tgt]
+    ok = ok_rows(rows, i, tgt, ref)
     if ok:
         b = min(ok, key=lambda r: (r["N"], r["time"]))
         calib = sum({r.get("eps"): r["time"] for r in rows if r["N"] == b["N"]}.values())   # one run per distinct eps

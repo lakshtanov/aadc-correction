@@ -171,7 +171,7 @@ picks for 1%, and the measured time of that choice.
 
 | benchmark (Greeks) | accuracy | δ-correction (+ coin on B4, B5) | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** | automatic selection |
 |---|---|---|---|---|---|---|---|---|
-| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | n/a | 0.54 s (Sobol) | 3.9 s (GVA-integral, Sobol) | **0.43 s (MC)†** | **bump** | CRN bump (race forecast; no measured Sobol bump), Sobol: 0.22 s |
+| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | n/a | 0.53 s (Sobol) | 3.9 s (GVA-integral, Sobol) | **0.43 s (MC)†** | **bump** | CRN bump (race forecast; no measured Sobol bump), Sobol: 0.22 s |
 |  | 0.5% | **1.3 s (Sobol)** | n/a | 4.1 s (Sobol) | 15.4 s (GVA-integral, Sobol) | 1.7 s (MC)† | **δ-correction** |  |
 | B2 Phoenix (Heston) (4) | 1% | 16.3 s (Sobol) | n/a | **1.5 s (Sobol)** | 91.2 s (GVA-local, Sobol) | 16.2 s (MC)† | **smoothing** | δ-correction, Sobol: 16.3 s |
 |  | 0.5% | 100.9 s (Sobol) | n/a | **16.3 s (Sobol)** | 401.4 s (GVA-local, Sobol) | 64.6 s (MC)† | **smoothing** |  |
@@ -181,7 +181,7 @@ picks for 1%, and the measured time of that choice.
 |  | 0.5% | **76.6 s (δ + coin, Sobol)** | not reached | not reached | not reached | 378.2 s (MC)† | **δ + coin** |  |
 | B5 range accrual (LGM) (3) | 1% | 32.7 s (δ + coin, MC) | 51.7 s (2nd order (Stein), MC) | 268.8 s (Sobol) | not reached | **4.6 s (MC)†** | **bump** | δ + coin, Sobol: 55.3 s |
 |  | 0.5% | 55.3 s (δ + coin, Sobol) | 57.4 s (1st order (drift), Sobol) | 14 min (Sobol) | not reached | **18.4 s (MC)†** | **bump** |  |
-| B6 CVA with a CSA (3) | 1% | 78 min (Sobol) | n/a | **1.4 s (MC)** | not run | 1.8 s (MC) | **smoothing** | CRN bump, MC: 1.8 s |
+| B6 CVA with a CSA (3) | 1% | 78 min (Sobol) | n/a | 4.5 s (MC) | not run | **1.8 s (MC)** | **bump** | CRN bump, MC: 1.8 s |
 |  | 0.5% | 5.2 h (Sobol) | n/a | not reached | not run | **7.3 s (Sobol)** | **bump** |  |
 
 † fixed step (B1–B5): its bias is not in the time; it is measured separately, by the same step on $`10^6`$–$`2\cdot10^8`$ MC
@@ -194,19 +194,21 @@ jump term entirely; the step must be large enough for defaults to flip.
 
 - **No method wins everywhere.** The δ-correction **with the coin** (the default threshold integrated exactly) is
   fastest on the credit autocallable (smoothing and GVA are not reached by 1M paths there) and the δ-correction on the
-  GBM barrier at 0.5%; smoothing (with the best ε) on the Phoenix, the Hull–White barrier and the CSA at 1%; the bump
-  (fixed step, its bias measured: zero within 0.1–0.4%) on the GBM barrier and the range accrual, and (steps tuned, bias counted) on the CSA
-  at 0.5%. The hybrid δ + event time applies where an accumulator crosses a threshold (B4, B5, the timer); on B4 and
+  GBM barrier at 0.5%; smoothing (with the best ε) on the Phoenix and the Hull–White barrier; the bump
+  (fixed step, its bias measured: zero within 0.1–0.4%) on the GBM barrier and the range accrual at 1%, and (steps tuned, bias counted) on the CSA. The hybrid δ + event time applies where an accumulator crosses a threshold (B4, B5, the timer); on B4 and
   B5 the δ-correction with the coin is cheaper, on the timer the hybrid is the method ([docs/hybrid.md](docs/hybrid.md)).
 - **The automatic selection (race)** measures every applicable method on calibration paths, with the δ-correction as
   the unbiased referee for the bias of smoothing and of the bump, and picks the fastest forecast (`race.py`, 32 Sobol
-  scramblings). Its pick is the fastest on B4, within 1.3× on B6 and 2× on B3; on B2 it picks the δ-correction, 11×
+  scramblings). Its pick is the fastest on B4 and B6, within 2× on B3; on B2 it picks the δ-correction, 11×
   slower than smoothing (their forecasts differ by 7%, their measured times by 10×); on B1 and B5 it picks a bump with
   its step bias counted, which the table's fixed-step bump does not count. Its forecasts are 3–17× above the measured
   times, and with 8 Sobol scramblings it picked differently on B2 and B3: it reliably rules out methods that cannot
   work (smoothing on B4, the δ-correction on B6), but does not rank close methods reliably. Its calibration costs
   2–25 min: it pays only when reused. Details: [docs/auto_select.md](docs/auto_select.md), raw outputs `results/race/`.
-- Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour); the bump of B1–B5 has a fixed
+- Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour). The bias of a biased method
+  (smoothing, GVA, the hybrid's event-time variants) is taken for each ε from its largest N, minus the noise of that
+  mean: with each cell's own mean, a bias close to the target let the cheapest passing cell be one whose noise happened
+  to lower the bias (B6 at 1%: smoothing 1.4 s with 8 repetitions; 4.5 s with 32 and the pooled bias); the bump of B1–B5 has a fixed
   step whose bias is measured separately (†), not in its time (B6: steps tuned per Greek, bias counted). Timer option:
   [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script:
   `benchmarks/make_summary_table.py <inputs> markdown results/race` (the last column from the race JSON).

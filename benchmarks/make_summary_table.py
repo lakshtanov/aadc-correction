@@ -26,7 +26,7 @@ def t_unbiased(rows, i, tgt):
 def t_biased(rows, i, tgt, ref):
     """cheapest (N, time) over eps / N with RMSE <= tgt; else extrapolated per eps; inf if unreachable. A row's one-off
     pilot (field 'pilot') is added once, never scaled with N; the per-path rate is the best of the largest three N."""
-    ok = [r for r in rows if r["rmse"][i] <= tgt]
+    ok = M.ok_rows(rows, i, tgt, ref)                           # the bias of each eps from its largest N
     if ok:
         b = min(ok, key=lambda r: r["time"] + r.get("pilot", 0.0)); return b["N"], b["time"] + b.get("pilot", 0.0)
     best = (INF, INF)

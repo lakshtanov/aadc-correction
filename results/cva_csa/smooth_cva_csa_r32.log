@@ -1,0 +1,107 @@
+[aadc] Community Edition -- licensed for non-commercial and academic use only. For commercial use or advanced features contact info@matlogica.com
+[aadc] this tape has compiled FORWARD kernels for avx2-f64 (CAADNG_WS_Avx2F64, 4 lanes), but this replay drives scalar-f64 (CAADNG_WS_ScalarF64, 1 lane) - the tags do not match, so every segment INTERPRETED: same numbers, and SLOWER than never compiling, because the compile ran and its output is unused.
+[aadc] Fix either side: replay on the avx2-f64 workspace kind, which the kernels already match - or, for a workspace of THIS kind, choose the backend at the tape's FIRST compile (CAADNG_Ctl_HostScalarJitBackend() in C++, or compile('jit-scalar') in Python). Recompiling a tape that is already compiled does NOT help: a segment that is not untried is never re-emitted, and compile() still returns a non-zero kernel count. Interpreting on a mismatch is defined behaviour, not an error - only this notice is new. Reported once per (tape, workspace kind); silence it with AADCNG_QUIET_BACKEND_MISMATCH=1.
+[aadc] this tape has compiled REVERSE kernels for avx2-f64 (CAADNG_WS_Avx2F64, 4 lanes), but this replay drives scalar-f64 (CAADNG_WS_ScalarF64, 1 lane) - the tags do not match, so every segment INTERPRETED: same numbers, and SLOWER than never compiling, because the compile ran and its output is unused.
+[aadc] Fix either side: replay on the avx2-f64 workspace kind, which the kernels already match - or, for a workspace of THIS kind, choose the backend at the tape's FIRST compile (CAADNG_Ctl_HostScalarJitBackend() in C++, or compile('jit-scalar') in Python). Recompiling a tape that is already compiled does NOT help: a segment that is not untried is never re-emitted, and compile() still returns a non-zero kernel count. Interpreting on a mismatch is defined behaviour, not an error - only this notice is new. Reported once per (tape, workspace kind); silence it with AADCNG_QUIET_BACKEND_MISMATCH=1.
+  eps=0.03 MC N=2^10: bias +0.0285 +0.00892 -0.000195  std 0.316 0.0838 0.00175  0.01s
+  eps=0.03 MC N=2^11: bias +0.000748 +0.00251 -0.000174  std 0.0677 0.0411 0.00128  0.02s
+  eps=0.03 MC N=2^12: bias -0.00979 +0.00648 +0.000245  std 0.056 0.0211 0.000861  0.04s
+  eps=0.03 MC N=2^13: bias -0.0112 +0.00326 -6.27e-05  std 0.209 0.0696 0.000478  0.08s
+  eps=0.03 MC N=2^14: bias +0.0607 +0.00757 +6.89e-05  std 0.289 0.0439 0.00048  0.13s
+  eps=0.03 MC N=2^15: bias +0.00084 -0.00341 +5.14e-05  std 0.0333 0.0171 0.000265  0.21s
+  eps=0.03 MC N=2^16: bias -0.00731 -0.00593 +8.47e-07  std 0.0542 0.0241 0.000217  0.39s
+  eps=0.03 MC N=2^17: bias -0.00506 -0.00429 +2.83e-05  std 0.0361 0.0302 0.000166  0.82s
+  eps=0.03 MC N=2^18: bias -0.0119 +0.00842 +2.45e-05  std 0.0513 0.0485 0.000122  1.63s
+  eps=0.03 Sobol N=2^10: bias +0.0372 -0.00764 -5.62e-05  std 0.201 0.0681 0.00061  0.01s
+  eps=0.03 Sobol N=2^11: bias +0.0122 -0.00542 +3.08e-05  std 0.118 0.0381 0.000302  0.02s
+  eps=0.03 Sobol N=2^12: bias +0.011 -0.00411 +4.1e-05  std 0.0681 0.024 0.000216  0.04s
+  eps=0.03 Sobol N=2^13: bias +0.0166 -0.00694 +3.52e-05  std 0.0682 0.037 0.000222  0.08s
+  eps=0.03 Sobol N=2^14: bias +0.0113 -0.00522 +4.85e-05  std 0.0483 0.0237 0.000151  0.16s
+  eps=0.03 Sobol N=2^15: bias -9.74e-05 -0.00274 +3.36e-05  std 0.0356 0.0167 9.37e-05  0.28s
+  eps=0.03 Sobol N=2^16: bias +0.0049 -0.00479 +2.23e-05  std 0.0437 0.016 6.2e-05  0.48s
+  eps=0.03 Sobol N=2^17: bias +0.00275 -0.00133 +2.53e-05  std 0.028 0.0121 4.17e-05  1.29s
+  eps=0.03 Sobol N=2^18: bias +0.00163 +0.000369 +3.42e-05  std 0.0213 0.00632 3.23e-05  3.18s
+  eps=0.1 MC N=2^10: bias +0.00397 -0.00066 -5.84e-05  std 0.016 0.00707 0.00179  0.01s
+  eps=0.1 MC N=2^11: bias -0.00135 +0.000252 -2.6e-05  std 0.0105 0.00397 0.0013  0.02s
+  eps=0.1 MC N=2^12: bias +0.000388 -0.00104 +0.000403  std 0.00683 0.00275 0.000862  0.04s
+  eps=0.1 MC N=2^13: bias +0.00162 -0.00111 +8.73e-05  std 0.00548 0.00239 0.000495  0.07s
+  eps=0.1 MC N=2^14: bias +0.000206 -0.000316 +0.000224  std 0.00322 0.00149 0.000482  0.15s
+  eps=0.1 MC N=2^15: bias +0.00082 -0.000609 +0.000205  std 0.00175 0.000891 0.000268  0.27s
+  eps=0.1 MC N=2^16: bias +0.00111 -0.000503 +0.000156  std 0.00182 0.000729 0.000223  0.54s
+  eps=0.1 MC N=2^17: bias +0.000412 -0.000546 +0.000183  std 0.00115 0.00052 0.000166  1.06s
+  eps=0.1 MC N=2^18: bias +0.000811 -0.00045 +0.000176  std 0.000909 0.00038 0.000122  1.75s
+  eps=0.1 Sobol N=2^10: bias -0.0019 -0.00142 +0.000153  std 0.0111 0.00484 0.000597  0.01s
+  eps=0.1 Sobol N=2^11: bias +0.000418 -0.00167 +0.000202  std 0.00758 0.00401 0.000293  0.02s
+  eps=0.1 Sobol N=2^12: bias +0.000995 -0.00094 +0.000204  std 0.00557 0.0029 0.000237  0.04s
+  eps=0.1 Sobol N=2^13: bias -0.000849 -0.000108 +0.000192  std 0.00501 0.0018 0.000225  0.08s
+  eps=0.1 Sobol N=2^14: bias -0.00016 -0.000334 +0.000203  std 0.00315 0.00149 0.000154  0.14s
+  eps=0.1 Sobol N=2^15: bias +8.52e-05 -0.000383 +0.00019  std 0.00211 0.000953 8.89e-05  0.26s
+  eps=0.1 Sobol N=2^16: bias +0.000351 -0.000437 +0.000179  std 0.00147 0.000617 6.2e-05  0.48s
+  eps=0.1 Sobol N=2^17: bias +0.000528 -0.000508 +0.000182  std 0.00101 0.000421 4.29e-05  2.87s
+  eps=0.1 Sobol N=2^18: bias +0.000668 -0.00047 +0.000188  std 0.000657 0.000355 3.27e-05  3.71s
+  eps=0.3 MC N=2^10: bias +0.00471 -0.00071 -2.12e-05  std 0.00818 0.00491 0.00181  0.01s
+  eps=0.3 MC N=2^11: bias +0.00122 +0.000188 +5.22e-05  std 0.00611 0.00277 0.00128  0.02s
+  eps=0.3 MC N=2^12: bias +0.00371 -0.000616 +0.000478  std 0.00451 0.00153 0.000872  0.04s
+  eps=0.3 MC N=2^13: bias +0.00365 -0.000581 +0.000144  std 0.00313 0.00116 0.000499  0.07s
+  eps=0.3 MC N=2^14: bias +0.00316 -0.000331 +0.000281  std 0.00197 0.00101 0.000475  0.15s
+  eps=0.3 MC N=2^15: bias +0.00344 -0.000432 +0.000268  std 0.00124 0.000625 0.000266  0.26s
+  eps=0.3 MC N=2^16: bias +0.00347 -0.000394 +0.000211  std 0.000975 0.000534 0.000228  0.46s
+  eps=0.3 MC N=2^17: bias +0.00328 -0.00044 +0.000245  std 0.000625 0.000248 0.000167  0.82s
+  eps=0.3 MC N=2^18: bias +0.00342 -0.000443 +0.000236  std 0.000549 0.000241 0.000122  2.09s
+  eps=0.3 Sobol N=2^10: bias +0.00422 -0.00112 +0.000217  std 0.00496 0.00255 0.00058  0.03s
+  eps=0.3 Sobol N=2^11: bias +0.00419 -0.000845 +0.000248  std 0.00435 0.00217 0.000304  0.05s
+  eps=0.3 Sobol N=2^12: bias +0.00384 -0.0007 +0.000258  std 0.00289 0.00163 0.000252  0.08s
+  eps=0.3 Sobol N=2^13: bias +0.00309 -0.000306 +0.000257  std 0.0019 0.000953 0.000215  0.14s
+  eps=0.3 Sobol N=2^14: bias +0.00327 -0.000389 +0.000265  std 0.00135 0.000626 0.000151  0.22s
+  eps=0.3 Sobol N=2^15: bias +0.00306 -0.000415 +0.000256  std 0.00095 0.000304 8.64e-05  0.27s
+  eps=0.3 Sobol N=2^16: bias +0.00319 -0.000357 +0.000243  std 0.000479 0.000255 6.03e-05  0.44s
+  eps=0.3 Sobol N=2^17: bias +0.00328 -0.000408 +0.000245  std 0.000381 0.000146 4.07e-05  0.79s
+  eps=0.3 Sobol N=2^18: bias +0.00338 -0.000441 +0.00025  std 0.000317 0.000103 2.95e-05  1.66s
+  eps=1 MC N=2^10: bias +0.016 -0.000126 +0.000727  std 0.00716 0.00442 0.00183  0.01s
+  eps=1 MC N=2^11: bias +0.0126 +0.000717 +0.000862  std 0.00608 0.00274 0.0012  0.02s
+  eps=1 MC N=2^12: bias +0.015 -0.000128 +0.00127  std 0.0037 0.00148 0.000865  0.03s
+  eps=1 MC N=2^13: bias +0.0145 +0.000176 +0.000935  std 0.00276 0.00113 0.000492  0.07s
+  eps=1 MC N=2^14: bias +0.0144 +0.000265 +0.00106  std 0.00184 0.000995 0.00046  0.12s
+  eps=1 MC N=2^15: bias +0.0147 +0.000159 +0.00105  std 0.00121 0.000581 0.000257  0.21s
+  eps=1 MC N=2^16: bias +0.0145 +0.0002 +0.000997  std 0.000928 0.000508 0.000231  0.46s
+  eps=1 MC N=2^17: bias +0.0144 +0.000158 +0.00103  std 0.000603 0.000278 0.000168  0.79s
+  eps=1 MC N=2^18: bias +0.0145 +0.000165 +0.00102  std 0.000501 0.000239 0.000119  1.58s
+  eps=1 Sobol N=2^10: bias +0.015 +2.83e-05 +0.000984  std 0.00388 0.00195 0.000511  0.01s
+  eps=1 Sobol N=2^11: bias +0.0149 +9.2e-05 +0.00102  std 0.00294 0.00155 0.000254  0.02s
+  eps=1 Sobol N=2^12: bias +0.0149 +1.67e-05 +0.00103  std 0.00234 0.00121 0.000223  0.04s
+  eps=1 Sobol N=2^13: bias +0.0145 +0.000255 +0.00103  std 0.00149 0.000706 0.000189  0.07s
+  eps=1 Sobol N=2^14: bias +0.0145 +0.000223 +0.00104  std 0.00101 0.000469 0.000123  0.13s
+  eps=1 Sobol N=2^15: bias +0.0143 +0.000186 +0.00104  std 0.000679 0.00025 7.8e-05  0.25s
+  eps=1 Sobol N=2^16: bias +0.0143 +0.000256 +0.00103  std 0.000376 0.000192 5.52e-05  0.48s
+  eps=1 Sobol N=2^17: bias +0.0144 +0.000201 +0.00103  std 0.000333 0.000127 3.34e-05  0.87s
+  eps=1 Sobol N=2^18: bias +0.0144 +0.000179 +0.00104  std 0.000229 8.39e-05 2.28e-05  1.60s
+  eps=3 MC N=2^10: bias +0.0303 +0.00142 +0.00189  std 0.00718 0.00431 0.0018  0.01s
+  eps=3 MC N=2^11: bias +0.027 +0.00229 +0.00207  std 0.00601 0.0028 0.00112  0.01s
+  eps=3 MC N=2^12: bias +0.0293 +0.00139 +0.00245  std 0.0035 0.00162 0.000846  0.03s
+  eps=3 MC N=2^13: bias +0.0287 +0.00179 +0.00214  std 0.00262 0.00114 0.000477  0.06s
+  eps=3 MC N=2^14: bias +0.0288 +0.00183 +0.00224  std 0.00171 0.000988 0.000443  0.13s
+  eps=3 MC N=2^15: bias +0.0292 +0.00177 +0.00221  std 0.00114 0.000605 0.000253  0.33s
+  eps=3 MC N=2^16: bias +0.0289 +0.00182 +0.00218  std 0.000882 0.000512 0.000234  0.86s
+  eps=3 MC N=2^17: bias +0.0288 +0.00175 +0.00222  std 0.000571 0.000303 0.000163  1.18s
+  eps=3 MC N=2^18: bias +0.0289 +0.00176 +0.0022  std 0.000464 0.000252 0.000114  1.58s
+  eps=3 Sobol N=2^10: bias +0.0286 +0.00175 +0.00218  std 0.00334 0.00177 0.000478  0.02s
+  eps=3 Sobol N=2^11: bias +0.029 +0.00167 +0.00221  std 0.00258 0.00144 0.000222  0.02s
+  eps=3 Sobol N=2^12: bias +0.0289 +0.00167 +0.00223  std 0.00193 0.00104 0.000204  0.04s
+  eps=3 Sobol N=2^13: bias +0.0287 +0.00186 +0.00222  std 0.00122 0.000595 0.000177  0.08s
+  eps=3 Sobol N=2^14: bias +0.0288 +0.00181 +0.00223  std 0.000869 0.000405 0.000108  0.13s
+  eps=3 Sobol N=2^15: bias +0.0287 +0.00177 +0.00223  std 0.000532 0.000205 6.92e-05  0.22s
+  eps=3 Sobol N=2^16: bias +0.0287 +0.00181 +0.00222  std 0.000309 0.000165 4.57e-05  0.40s
+  eps=3 Sobol N=2^17: bias +0.0288 +0.00178 +0.00222  std 0.000289 0.000126 2.63e-05  0.82s
+  eps=3 Sobol N=2^18: bias +0.0288 +0.00177 +0.00222  std 0.000199 8.52e-05 1.67e-05  1.77s
+
+cva_csa: |Greek| dV/dsigma +0.1312  dV/dr0 -0.0512  dV/dh +0.1290
+
+RMSE <= 1% of |Greek|, best eps per target  (paths (time per estimate), eps):
+  dV/dsigma         | smoothing + MC: 131,072 (1.06s, eps 0.1) | smoothing + Sobol: 131,072 (2.87s, eps 0.1)
+  dV/dr0            | smoothing + MC: 131,072 (0.79s, eps 1) | smoothing + Sobol: 32,768 (0.25s, eps 1)
+  dV/dh             | smoothing + MC: 2,048 (0.02s, eps 0.03) | smoothing + Sobol: 1,024 (0.01s, eps 1)
+
+RMSE <= 0.5% of |Greek|, best eps per target  (paths (time per estimate), eps):
+  dV/dsigma         | smoothing + MC: >262,144 (best RMSE 0.92% at eps 0.1, N 262,144) | smoothing + Sobol: >262,144 (best RMSE 0.71% at eps 0.1, N 262,144)
+  dV/dr0            | smoothing + MC: >262,144 (best RMSE 0.56% at eps 1, N 262,144) | smoothing + Sobol: 131,072 (0.87s, eps 1)
+  dV/dh             | smoothing + MC: 8,192 (0.07s, eps 0.3) | smoothing + Sobol: 1,024 (0.01s, eps 0.03)

@@ -28,6 +28,8 @@ that commit or earlier). Commands: [results/README.md](README.md). Rebuild: `pyt
 | `accuracy/smooth_b1.log` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b1_big.json` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b1_big.log` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
+| `accuracy/smooth_b1_r32.json` | benchmarks/bench_smoothing_paths.py | `f5cda4a` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
+| `accuracy/smooth_b1_r32.log` | benchmarks/bench_smoothing_paths.py | added in `(not committed)` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b2.json` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b2.log` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b2_big.json` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
@@ -60,25 +62,25 @@ that commit or earlier). Commands: [results/README.md](README.md). Rebuild: `pyt
 | `buckets/smooth_b5b.json` | benchmarks/bench_smoothing_paths.py (PRODUCT=b1b|b2b|b5b) | `c0acab0` | README 'Bucket risks' |
 | `buckets/smooth_b5b.log` | benchmarks/bench_smoothing_paths.py (PRODUCT=b1b|b2b|b5b) | added in `a5c548e` | README 'Bucket risks' |
 | `bump_bias/bump_bias_b1.json` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | `3c793bf`+ | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
-| `bump_bias/bump_bias_b1.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `(not committed)` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
+| `bump_bias/bump_bias_b1.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `f5cda4a` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
 | `bump_bias/bump_bias_b2.json` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | `3c793bf`+ | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
-| `bump_bias/bump_bias_b2.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `(not committed)` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
+| `bump_bias/bump_bias_b2.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `f5cda4a` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
 | `bump_bias/bump_bias_b3.json` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | `3c793bf`+ | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
-| `bump_bias/bump_bias_b3.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `(not committed)` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
+| `bump_bias/bump_bias_b3.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `f5cda4a` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
 | `bump_bias/bump_bias_credit.json` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | `3c793bf`+ | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
-| `bump_bias/bump_bias_credit.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `(not committed)` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
+| `bump_bias/bump_bias_credit.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `f5cda4a` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
 | `bump_bias/bump_bias_lgm.json` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | `3c793bf`+ | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
-| `bump_bias/bump_bias_lgm.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `(not committed)` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
+| `bump_bias/bump_bias_lgm.log` | benchmarks/bench_bump_bias.py (PRODUCT=b1|b2|b3|credit|lgm; R=32 N=4096) | added in `f5cda4a` | README 'Which method is fastest' (bump vs δ on the same Sobol points: does not resolve the bias) |
 | `bump_bias/bump_bias_mc_b1.json` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | `3c793bf`+ | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
-| `bump_bias/bump_bias_mc_b1.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `(not committed)` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
+| `bump_bias/bump_bias_mc_b1.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `f5cda4a` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
 | `bump_bias/bump_bias_mc_b2.json` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | `3c793bf`+ | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
-| `bump_bias/bump_bias_mc_b2.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `(not committed)` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
+| `bump_bias/bump_bias_mc_b2.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `f5cda4a` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
 | `bump_bias/bump_bias_mc_b3.json` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | `3c793bf`+ | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
-| `bump_bias/bump_bias_mc_b3.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `(not committed)` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
+| `bump_bias/bump_bias_mc_b3.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `f5cda4a` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
 | `bump_bias/bump_bias_mc_credit.json` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | `3c793bf`+ | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
-| `bump_bias/bump_bias_mc_credit.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `(not committed)` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
+| `bump_bias/bump_bias_mc_credit.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `f5cda4a` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
 | `bump_bias/bump_bias_mc_lgm.json` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | `3c793bf`+ | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
-| `bump_bias/bump_bias_mc_lgm.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `(not committed)` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
+| `bump_bias/bump_bias_mc_lgm.log` | benchmarks/bench_bump_bias_mc.py (PRODUCT=b1|b2|b3|credit|lgm) | added in `f5cda4a` | README 'Which method is fastest' (the bias of the fixed-step bump, B1-B5) |
 | `cva_csa/bump_ref_cva_csa.json` | benchmarks/bench_cva_csa_bump_ref.py | added in `44137e9` | B6 reference: docs/accuracy_tables.md, docs/methodology.md |
 | `cva_csa/bump_ref_cva_csa.log` | benchmarks/bench_cva_csa_bump_ref.py | added in `44137e9` | B6 reference: docs/accuracy_tables.md, docs/methodology.md |
 | `cva_csa/paths_cva_csa.json` | benchmarks/bench_paths_for_accuracy.py (PRODUCT=cva_csa) | added in `44137e9` | docs/accuracy_tables.md B6; README |
@@ -87,6 +89,8 @@ that commit or earlier). Commands: [results/README.md](README.md). Rebuild: `pyt
 | `cva_csa/paths_cva_csa_hybrid.log` | benchmarks/bench_paths_for_accuracy.py (PRODUCT=cva_csa MODES=hybrid) | added in `44137e9` | docs/accuracy_tables.md B6 (bump rows); README |
 | `cva_csa/smooth_cva_csa.json` | benchmarks/bench_smoothing_paths.py (PRODUCT=cva_csa) | added in `44137e9` | docs/accuracy_tables.md B6; README |
 | `cva_csa/smooth_cva_csa.log` | benchmarks/bench_smoothing_paths.py (PRODUCT=cva_csa) | added in `44137e9` | docs/accuracy_tables.md B6; README |
+| `cva_csa/smooth_cva_csa_r32.json` | benchmarks/bench_smoothing_paths.py (PRODUCT=cva_csa) | `f5cda4a`+ | docs/accuracy_tables.md B6; README |
+| `cva_csa/smooth_cva_csa_r32.log` | benchmarks/bench_smoothing_paths.py (PRODUCT=cva_csa) | added in `(not committed)` | docs/accuracy_tables.md B6; README |
 | `examples/example_barrier_hw_ql_R32.log` | examples/example_barrier_hw_ql.py | added in `868c403` | README Examples / QuantLib |
 | `examples/example_barrier_hw_ql_R32_v1.log` | examples/example_barrier_hw_ql.py | added in `868c403` | README Examples / QuantLib |
 | `examples/example_cva_csa.log` | examples/example_cva_csa.py | added in `868c403` | docs/correction_details.md (CVA with a CSA) |
