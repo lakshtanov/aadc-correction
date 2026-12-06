@@ -101,11 +101,12 @@ if __name__ == "__main__":
             with contextlib.redirect_stdout(io.StringIO()):
                 q.precompute_directions(t["thv"])
             drv, epsmap = {}, {}
-            for sf in S_FRACS:
+            for sf in ([] if os.environ.get("SKIP_GVA") else S_FRACS):          # SKIP_GVA=1: the event-time rows only
                 g = GVALocal(t["fn"], t["rP"], gs, t["za"], t["th"], s_frac=sf, num_threads=10); g.precompute_directions(t["thv"])
                 drv[f"GVA-local s={sf}"] = g; epsmap[f"GVA-local s={sf}"] = sf
             with contextlib.redirect_stdout(io.StringIO()):
-                drv["GVA-integral (axis)"] = gva_integral(t["fn"], t["rP"], t["za"], t["th"], t["thv"], num_threads=10)
+                if not os.environ.get("SKIP_GVA"):
+                    drv["GVA-integral (axis)"] = gva_integral(t["fn"], t["rP"], t["za"], t["th"], t["thv"], num_threads=10)
             print(f"\n=== {prod}: GVA, N=2^{mlo}..2^{mhi}, R={R}", flush=True)
             rows = grid_rows(t, drv, q, idx, mlo, mhi, R, epsmap)
             extra = {}

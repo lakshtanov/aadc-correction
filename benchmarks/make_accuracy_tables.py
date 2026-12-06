@@ -106,6 +106,23 @@ def group_scale(G, groups=None):
     return [sum(G[j] for j, g in enumerate(groups) if g == groups[k]) for k in range(len(G))]
 
 
+def load_paths(folder, prod):
+    """paths_<p>.json (the reference Greek and the correction rows), with the rows of paths_<p>_r<R>.json reruns merged
+    in: for the same (row, N) the run with the larger R is kept"""
+    pf = next(p for p in (os.path.join(folder, f"paths_{prod}.json"), os.path.join(folder, f"paths_{prod}_v2.json")) if os.path.exists(p))
+    P = json.load(open(pf))
+    for f in sorted(glob.glob(os.path.join(folder, f"paths_{prod}_r[0-9]*.json"))):
+        d = json.load(open(f))
+        for k, rows in d["rows"].items():
+            old = {r["N"]: r for r in P["rows"].get(k, [])}
+            for r in rows:
+                r = dict(r, R=r.get("R", d.get("R")))
+                if r["N"] not in old or old[r["N"]].get("R", P.get("R", 0)) < r["R"]:
+                    old[r["N"]] = r
+            P["rows"][k] = [old[n] for n in sorted(old)]
+    return pf, P
+
+
 def with_rmse(r, R, G):
     r = dict(r, R=r.get("R", R))
     r["rmse"] = [math.sqrt(sd ** 2 * (r["R"] - 1) / r["R"] + (m - g) ** 2) for sd, m, g in zip(r["std"], r["mean"], G)]
@@ -128,13 +145,15 @@ def kn_groups(folder, prod, G):
             pilot = (d.get("pilot_time_event", d.get("pilot_time", 0.0)) if meth.startswith("event") else d.get("pilot_time", 0.0)) if src == "Sobol" else 0.0
             for r in rows:
                 r = with_rmse(dict(r, pilot=pilot), d["R"], G); r.setdefault("eps", float(meth.split("s=")[1]) if "s=" in meth else 0.0)
-                out.setdefault(lab, []).append(r)
+                same = [x for x in out.get(lab, []) if x["eps"] == r["eps"] and x["N"] == r["N"]]   # a rerun: keep the larger R
+                if same and same[0]["R"] >= r["R"]:
+                    continue
+                out[lab] = [x for x in out.get(lab, []) if x not in same] + [r]
     return out
 
 
 def table(folder, prod):
-    pf = next(p for p in (os.path.join(folder, f"paths_{prod}.json"), os.path.join(folder, f"paths_{prod}_v2.json")) if os.path.exists(p))
-    P = json.load(open(pf)); names, G = P["names"], P["greek"]
+    pf, P = load_paths(folder, prod); names, G = P["names"], P["greek"]
     global REF_SE
     if P.get("greek_se"):                                              # an external reference with its error
         REF_SE = P["greek_se"]

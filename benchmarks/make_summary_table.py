@@ -76,7 +76,7 @@ def race_picks(folder, race_dir, target=0.01):
             continue
         b = json.load(open(rf))[p]["best"]; m, src = b["method"], b["source"]
         r = summary(folder, p, target)
-        P = json.load(open(os.path.join(folder, f"paths_{p}.json"))); G = P["greek"]; K = len(P["names"])
+        P = M.load_paths(folder, p)[1]; G = P["greek"]; K = len(P["names"])
         tg = [target * x for x in M.group_scale(G, P.get("groups"))]
         if m == "delta":
             t, lab = (r["corr_sobol"] if src == "Sobol" else r["corr_mc"]), ("δ + coin" if p in ("credit", "lgm", "b5b") else "δ-correction")
@@ -99,7 +99,7 @@ def race_picks(folder, race_dir, target=0.01):
 
 
 def summary(folder, prod, target=0.01):
-    P = json.load(open(os.path.join(folder, f"paths_{prod}.json"))); names, G = P["names"], P["greek"]
+    P = M.load_paths(folder, prod)[1]; names, G = P["names"], P["greek"]
     K = len(names); rot = P.get("rotation_time_option_B", 0.0); tg = [target * x for x in M.group_scale(G, P.get("groups"))]
     out = dict(prod=prod, K=K)
     corr = {k: v for k, v in P["rows"].items() if not k.startswith("hybrid") and "option A" not in k}
