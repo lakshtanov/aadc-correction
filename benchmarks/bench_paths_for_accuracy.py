@@ -80,7 +80,7 @@ d_args = len(t["za"])
 
 
 def make(kw):
-    if kw.pop("hybrid", False):                                     # auto_hybrid.AutoHybridDriver (smooth tape if any)
+    if kw.pop("hybrid", False):                                     # auto_select.AutoSelectDriver (smooth tape if any)
         from auto_select import AutoSelectDriver as AutoHybridDriver
         d = AutoHybridDriver(t["fn"], t["rP"], t["za"], t["th"], defaults=t["defaults"], num_threads=THREADS,
                              smooth_tape=getattr(P, "tape", None) and (lambda e: P.tape(smooth=e)), **kw)

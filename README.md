@@ -211,10 +211,11 @@ to ~100% on ∂V/∂λ0 for small steps.
 The benchmarks above have 2–4 Greeks, where a bump (two replays per Greek) is cheap. A risk report has many: the same
 products with bucketed parameters (`benchmarks/bench_buckets.py`):
 - **B1b** — the barrier of B1 with a term structure of volatility, σ on 10 buckets of 5 dates: delta + 10 bucket vegas (11 Greeks);
-- **B2b** — the Phoenix of B2 with the full Heston risk of each of the 3 assets: S, v0, θ, κ, ξ, ρ (18 Greeks).
+- **B2b** — the Phoenix of B2 with the full Heston risk of each of the 3 assets: S, v0, θ, κ, ξ, ρ (18 Greeks);
+- **B5b** — the range accrual of B5 with the initial forward curve on 15 monthly buckets, plus σr and λ0 (17 Greeks).
 
-With all parameters at their B1/B2 values the tapes give bitwise the prices of B1/B2, and the bucket vegas sum to the
-vega of B1. Two accuracy targets, both shown — a bucket is small, so "1% of the bucket" is much stricter than "1% of
+With all parameters at their B1/B2/B5 values the tapes give bitwise the prices of B1/B2/B5 (B5b in its coin, event and
+plain versions); the bucket vegas sum to the vega of B1, the curve-bucket Greeks to ∂V/∂R0 of B5. Two accuracy targets, both shown — a bucket is small, so "1% of the bucket" is much stricter than "1% of
 the total":
 
 **Target A — each Greek within the given fraction of its group's total** (a bucket vega within 1% of the total vega):
@@ -225,6 +226,8 @@ the total":
 |  | 0.5% | 0.97 s (Sobol) | n/a | **0.24 s (Sobol)** | 1.8 s (GVA-integral, Sobol) | 2.4 s (MC)† | **smoothing** |
 | B2b Phoenix, full Heston risk of 3 assets (18) | 1% | 5.9 s (Sobol) | n/a | **0.62 s (Sobol)** | 34.5 s (GVA-local, Sobol) | 56.8 s (MC)† | **smoothing** |
 |  | 0.5% | 28.2 s (Sobol) | n/a | **1.6 s (Sobol)** | not reached | 227.3 s (MC)† | **smoothing** |
+| B5b range accrual, 15 forward-curve buckets + σr + λ0 (17) | 1% | 33.6 s (δ + coin, MC) | 56.6 s (1st order (drift), MC) | 237.6 s (Sobol) | 14 min (GVA-integral, Sobol) | **6.9 s (MC)†** | **bump** |
+|  | 0.5% | 63.0 s (δ + coin, Sobol) | 88.4 s (2nd order (quadrature), Sobol) | 16 min (Sobol) | not reached | **27.5 s (MC)†** | **bump** |
 
 **Target B — each Greek within the given fraction of itself** (every bucket on its own):
 
@@ -234,6 +237,8 @@ the total":
 |  | 0.5% | **71.3 s (Sobol)** | n/a | not reached | not reached | 279.9 s (MC)† | **δ-correction** |
 | B2b Phoenix, full Heston risk of 3 assets (18) | 1% | 37.3 s (Sobol) | n/a | **29.7 s (Sobol)** | not reached | 16 min (MC)† | **smoothing** |
 |  | 0.5% | **149.2 s (Sobol)** | n/a | not reached | not reached | 63 min (MC)† | **δ-correction** |
+| B5b range accrual, 15 forward-curve buckets + σr + λ0 (17) | 1% | **16 min (δ + coin, MC)** | not reached | not reached | not reached | 85 min (MC)† | **δ + coin** |
+|  | 0.5% | **66 min (δ + coin, MC)** | not reached | not reached | not reached | 5.7 h (MC)† | **δ + coin** |
 
 - **The bump loses with many Greeks**: on B2b it is 8–10× slower than the δ-correction under target A and 25× under
   target B (and its step bias is not even counted); on B1b it matches the δ-correction only under target A at 1%.
@@ -241,6 +246,12 @@ the total":
   and fails target B at 0.5% (its bias on a single bucket exceeds 0.5% of that bucket).
 - **The δ-correction** is the fastest under target B on B1b and at 0.5% on B2b: every Greek comes from the same run, and
   it is unbiased per bucket.
+- **B5b**: the δ-correction with the coin is the fastest unbiased method; the hybrid δ + event time is slower (57–88 s
+  against 34–63 s under target A) and, on its grid (up to 1K paths), does not reach target B. The fixed-step bump wins
+  target A, but its step bias is not in the table: measured against the δ-correction on the same Sobol points
+  (`bench_bump_bias.py`, 16 × 4096), it is ≤ 0.17% of the curve total on the 15 buckets, 0.42% ± 0.25% on σr — most
+  of a 0.5% budget — and not resolved on λ0 (+6.8% ± 5.4%, +4.3% ± 2.9% at 2h). Its win at 1% is plausible, at 0.5% not
+  established.
 - Target-B times of the δ-correction are extrapolated (≈): its runs stopped when target A was met.
 
 Raw outputs and commands: `results/buckets/`; `python benchmarks/make_summary_table.py <inputs> buckets` prints both tables.

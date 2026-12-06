@@ -41,7 +41,7 @@ At a decreasing crossing both $`\Delta_rF`$ and $`\partial_u g`$ change sign. Wi
 
 Paths and time per estimate to an RMSE of 1% of the Greek (wall clock, a budget of 10 AADC threads; Sobol option B, its one-off pilot after the "/"; full tables: [accuracy_tables.md](accuracy_tables.md)):
 
-| benchmark | Greek | hybrid chooses | its cost | the alternatives |
+| benchmark | Greek | the selection chooses | its cost | the alternatives |
 |---|---|---|---|---|
 | B1 down-and-out (GBM) | ∂V/∂σ | δ (dated) | 8K (0.72 s / 0.81 s) | smoothing 1M (0.54 s + ε calibration 3.7 s); GVA-integral 32K (3.9 s) |
 | B2 Phoenix (Heston) | ∂V/∂S1 | δ (cascades) | 16K (1.3 s / 1.4 s) | smoothing 512K (0.19 s + ε 1.3 s); GVA-integral unreachable |

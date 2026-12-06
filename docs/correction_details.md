@@ -268,7 +268,7 @@ an exponential threshold (default) the exact integration of the threshold here i
 
 ## The hybrid driver
 
-`auto_hybrid.AutoHybridDriver` detects the families of discontinuities on the tape and chooses the method per family:
+`auto_select.AutoSelectDriver` (formerly `auto_hybrid.AutoHybridDriver`) detects the families of discontinuities on the tape and chooses the method per family:
 - coins → exact coin integration;
 - dated discontinuities and cascades → δ-correction;
 - several crossings per line → δ over every crossing;

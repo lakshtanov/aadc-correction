@@ -79,7 +79,7 @@ def race_picks(folder, race_dir, target=0.01):
         P = json.load(open(os.path.join(folder, f"paths_{p}.json"))); G = P["greek"]; K = len(P["names"])
         tg = [target * x for x in M.group_scale(G, P.get("groups"))]
         if m == "delta":
-            t, lab = (r["corr_sobol"] if src == "Sobol" else r["corr_mc"]), ("δ + coin" if p in ("credit", "lgm") else "δ-correction")
+            t, lab = (r["corr_sobol"] if src == "Sobol" else r["corr_mc"]), ("δ + coin" if p in ("credit", "lgm", "b5b") else "δ-correction")
         elif m.startswith("smoothing"):
             rows = load_smoothing(folder, p, G, P.get("rotation_time_option_B", 0.0))[f"smoothing + {src}"]
             eps = b.get("eps") or [m.split("=")[1]] * K
@@ -149,7 +149,8 @@ def summary(folder, prod, target=0.01):
 
 NAME = {"b1": "B1 barrier (GBM)", "b2": "B2 Phoenix (Heston)", "b3": "B3 barrier (GBM + Hull–White)", "credit": "B4 credit autocallable",
         "lgm": "B5 range accrual (LGM)", "cva_csa": "B6 CVA with a CSA"}
-NAME_BUCKETS = {"b1b": "B1b barrier, 10 vega buckets + delta", "b2b": "B2b Phoenix, full Heston risk of 3 assets"}
+NAME_BUCKETS = {"b1b": "B1b barrier, 10 vega buckets + delta", "b2b": "B2b Phoenix, full Heston risk of 3 assets",
+                "b5b": "B5b range accrual, 15 forward-curve buckets + σr + λ0"}
 
 
 def ft(t):
@@ -169,7 +170,7 @@ def markdown(folder, picks=None, names=None):
             continue
         for tgt in (0.01, 0.005):
             r = summary(folder, p, tgt)
-            coin = p in ("credit", "lgm")                       # the default threshold integrated over the coin
+            coin = p in ("credit", "lgm", "b5b")                # the default threshold integrated over the coin
             src_c = "Sobol" if r["corr_sobol"] < r["corr_mc"] else "MC"
             cells = {"δ-correction": (min(r["corr_mc"], r["corr_sobol"]), ("δ + coin, " if coin else "") + src_c),
                      "smoothing": (min(r["smooth_mc"] or INF, r["smooth_sobol"] or INF), "Sobol" if (r["smooth_sobol"] or INF) < (r["smooth_mc"] or INF) else "MC"),

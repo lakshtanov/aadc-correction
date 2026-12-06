@@ -40,17 +40,25 @@ that commit or earlier). Commands: [results/README.md](README.md). Rebuild: `pyt
 | `accuracy/smooth_credit.log` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_lgm.json` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_lgm.log` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
+| `buckets/bump_bias_b5b.json` | benchmarks/bench_bump_bias.py (PRODUCT=b5b) | `c0acab0`+ | README 'Bucket risks' (the bias of the fixed-step bump on B5b) |
+| `buckets/bump_bias_b5b.log` | benchmarks/bench_bump_bias.py (PRODUCT=b5b) | added in `(not committed)` | README 'Bucket risks' (the bias of the fixed-step bump on B5b) |
 | `buckets/kn_b1b.json` | benchmarks/bench_kn_paths.py (CASES=b1b,b2b|b5b) | added in `448b456` | README 'Bucket risks' |
 | `buckets/kn_b2b.json` | benchmarks/bench_kn_paths.py (CASES=b1b,b2b|b5b) | added in `448b456` | README 'Bucket risks' |
+| `buckets/kn_b5b.json` | benchmarks/bench_kn_paths.py (CASES=b1b,b2b|b5b) | `c0acab0`+ | README 'Bucket risks' |
+| `buckets/kn_b5b.log` | benchmarks/bench_kn_paths.py (CASES=b1b,b2b|b5b) | added in `(not committed)` | README 'Bucket risks' |
 | `buckets/kn_buckets.log` | benchmarks/bench_kn_paths.py (CASES=b1b,b2b|b5b) | added in `448b456` | README 'Bucket risks' |
 | `buckets/paths_b1b.json` | benchmarks/bench_paths_for_accuracy.py (PRODUCT=b1b|b2b|b5b) | added in `448b456` | README 'Bucket risks' |
 | `buckets/paths_b1b.log` | benchmarks/bench_paths_for_accuracy.py (PRODUCT=b1b|b2b|b5b) | added in `448b456` | README 'Bucket risks' |
 | `buckets/paths_b2b.json` | benchmarks/bench_paths_for_accuracy.py (PRODUCT=b1b|b2b|b5b) | added in `448b456` | README 'Bucket risks' |
 | `buckets/paths_b2b.log` | benchmarks/bench_paths_for_accuracy.py (PRODUCT=b1b|b2b|b5b) | added in `448b456` | README 'Bucket risks' |
+| `buckets/paths_b5b.json` | benchmarks/bench_paths_for_accuracy.py (PRODUCT=b1b|b2b|b5b) | `c0acab0` | README 'Bucket risks' |
+| `buckets/paths_b5b.log` | benchmarks/bench_paths_for_accuracy.py (PRODUCT=b1b|b2b|b5b) | added in `(not committed)` | README 'Bucket risks' |
 | `buckets/smooth_b1b.json` | benchmarks/bench_smoothing_paths.py (PRODUCT=b1b|b2b|b5b) | added in `448b456` | README 'Bucket risks' |
 | `buckets/smooth_b1b.log` | benchmarks/bench_smoothing_paths.py (PRODUCT=b1b|b2b|b5b) | added in `448b456` | README 'Bucket risks' |
 | `buckets/smooth_b2b.json` | benchmarks/bench_smoothing_paths.py (PRODUCT=b1b|b2b|b5b) | added in `448b456` | README 'Bucket risks' |
 | `buckets/smooth_b2b.log` | benchmarks/bench_smoothing_paths.py (PRODUCT=b1b|b2b|b5b) | added in `448b456` | README 'Bucket risks' |
+| `buckets/smooth_b5b.json` | benchmarks/bench_smoothing_paths.py (PRODUCT=b1b|b2b|b5b) | `c0acab0` | README 'Bucket risks' |
+| `buckets/smooth_b5b.log` | benchmarks/bench_smoothing_paths.py (PRODUCT=b1b|b2b|b5b) | added in `(not committed)` | README 'Bucket risks' |
 | `cva_csa/bump_ref_cva_csa.json` | benchmarks/bench_cva_csa_bump_ref.py | added in `44137e9` | B6 reference: docs/accuracy_tables.md, docs/methodology.md |
 | `cva_csa/bump_ref_cva_csa.log` | benchmarks/bench_cva_csa_bump_ref.py | added in `44137e9` | B6 reference: docs/accuracy_tables.md, docs/methodology.md |
 | `cva_csa/paths_cva_csa.json` | benchmarks/bench_paths_for_accuracy.py (PRODUCT=cva_csa) | added in `44137e9` | docs/accuracy_tables.md B6; README |
