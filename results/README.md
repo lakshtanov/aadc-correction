@@ -62,7 +62,7 @@ PRODUCT=timer XI=<0.3|0.5> NSTEP=<52|208> R=16 NPATH=16384 OUT=kn_event_timer_xi
 
 ## 6. The hybrid: families, choice, bitwise check (`hybrid/`)
 `hybrid_<p>.json`, p = b1, b2, b3, credit, lgm, cva_csa — the families of discontinuities found on the tape, the method
-`AutoHybridDriver` chose, and whether its run is bitwise equal to the chosen driver's on the same paths (B1–B5: yes;
+`AutoSelectDriver` chose, and whether its run is bitwise equal to the chosen driver's on the same paths (B1–B5: yes;
 B6: it chose a CRN bump, its rows are its own run). Logs: `hybrid_check.log`, `hybrid_check_cva.log`.
 Command: `OPENBLAS_NUM_THREADS=1 OUT_DIR=hybrid python benchmarks/bench_hybrid_check.py` (`CASES=cva_csa` for B6).
 Used in: [docs/accuracy_tables.md](../docs/accuracy_tables.md) (the hybrid rows of B1–B5), README summary table.

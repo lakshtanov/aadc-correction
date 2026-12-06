@@ -1,5 +1,5 @@
 """bench_timer_paths.py -- timer option (variance budget, fixed threshold; bench_event_time.record_timer): paths and time to an RMSE of 1% /
-0.5% for pure delta (grid-model target), pure event-time term 2nd order (continuous target), and AutoHybrid with each
+0.5% for pure delta (grid-model target), pure event-time term 2nd order (continuous target), and AutoSelectDriver with each
 target. MC and Sobol (option B, 512 pilot paths). References: the same method at the largest N with Sobol (each target
 its own). Env: XI (0.5), NSTEP (52), R (16), M_LO (10), M_HI (15), KINDS (";"-separated subset), OUT."""
 import os, sys, io, time, json, contextlib, warnings, numpy as np

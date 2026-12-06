@@ -1,16 +1,16 @@
-# Paths and time to a given accuracy — all benchmarks, all methods, the hybrid first
+# Paths and time to a given accuracy — all benchmarks, all methods, the automatic selection first
 
 Paths and time per estimate (wall clock, a budget of 10 AADC threads, compiled tape; generation of the random inputs excluded; [performance.md](performance.md)) needed to reach an
 RMSE (including the bias) of 1% and of 0.5% of each Greek, on benchmarks 1–6 and the timer option, for
 
-- **the hybrid** (`auto_hybrid.AutoHybridDriver`, [docs/hybrid.md](hybrid.md)) — always the first rows. Above each
+- **the automatic selection** (`auto_select.AutoSelectDriver`, [docs/auto_select.md](auto_select.md); rows "auto-select") — always the first rows. Above each
   table: the families of discontinuities it found on the tape and the method it chose. Where it chose a driver that is
   also in the table (benchmarks 1–5: the δ-correction, with the coin on 4 and 5), its rows are that driver's run on the
   same paths, and the run is checked to be **bitwise equal** (`benchmarks/bench_hybrid_check.py`). Where it chose
   something else (benchmark 6: a bump with common random numbers), its rows are its own run, and its one-off setup
   (family detection, calibration of ε or of the bump steps) is shown;
 - **smoothing** (every indicator replaced by a logistic of width ε × a natural scale), MC and Sobol: the best ε of the
-  grid per Greek and target (an oracle in its favour; the hybrid has no oracle and calibrates ε itself); "ε …" = the
+  grid per Greek and target (an oracle in its favour; the automatic selection has no oracle and calibrates ε itself); "ε …" = the
   calibration cost, one estimate per ε of the grid at that N;
 - **the δ-correction of this repository** (unbiased for the grid model): MC, Sobol option B (time without / with the
   one-off pilot of the rotation, 512 paths), option A where the model layout is known; on benchmarks 4 and 5 with the
@@ -29,14 +29,14 @@ grid and the bias is not significantly larger than the target. Extrapolated time
 three largest N (a load spike of the shared machine at the largest N must not scale the forecast). Sobol times include
 the one-off pilot of the rotation for every method that needs one (the correction, the Kovalov–Naumann methods, the
 bump of benchmark 6, and smoothing on benchmarks 4–6; smoothing on benchmarks 1–3 uses the Brownian bridge, no pilot). Repetitions: 32 for the correction (16 from 2^15; 16 on benchmark 5; 8 on benchmark 6), 16 for smoothing
-(8 from 2^21; 8 on benchmark 6), 16 for the Kovalov–Naumann methods (8 on benchmark 5), 8 for the hybrid on benchmark 6,
+(8 from 2^21; 8 on benchmark 6), 16 for the Kovalov–Naumann methods (8 on benchmark 5), 8 for the automatic selection on benchmark 6,
 16 on the timer. References and their precision, the two targets (grid model / continuous event time), the time rules:
 [methodology.md](methodology.md).
 
-**Summary.** The hybrid is never slower than the driver it chooses — it *is* that driver on benchmarks 1–5. Where
-the correction is the fastest unbiased method (the barrier vegas, every credit Greek) the hybrid inherits it; where
+**Summary.** The automatic selection is never slower than the driver it chooses — it *is* that driver on benchmarks 1–5. Where
+the correction is the fastest unbiased method (the barrier vegas, every credit Greek) the selection inherits it; where
 smoothing with the best ε is faster (deltas, rate Greeks, the Phoenix), smoothing is an oracle and biased at 0.5% in
-several cells. On benchmark 6 the correction is unbiased but needs hours; the hybrid detects the many crossings per
+several cells. On benchmark 6 the correction is unbiased but needs hours; the selection detects the many crossings per
 line and switches to a bump with tuned steps (1% on ∂V/∂σ in 2.4 s MC, 0.78 s Sobol, plus a 22 s setup). On the timer
 it uses the event-time term of Kovalov–Naumann when the continuous target is asked for and the tails allow it, and δ
 otherwise; at ξ = 0.3 with 208 steps this fallback is conservative (Hill index 2.26 against the threshold 2.3): the
