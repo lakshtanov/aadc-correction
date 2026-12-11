@@ -1,0 +1,10 @@
+K = 0.029334; price on 1,048,576 paths: A 0.046150 ± 0.000062   B 0.046070 ± 0.000048   A − B +7.93e-05 ± 1.0e-04; decisions differ on 4.50% of paths
+
+A: price 0.046091 ± 0.000131 (8 x 16,384 paths, 9 switches, 0.3 s per estimate)
+  dV/dr0     pathwise +4.31990  correction -0.06241 ± 0.00250  total +4.25748 ± 0.00343   bump (rule re-estimated) +4.26517 ± 0.00665
+  dV/dsigma  pathwise +3.59124  correction +0.08108 ± 0.00371  total +3.67232 ± 0.00859   bump (rule re-estimated) +3.60578 ± 0.00580
+
+B: price 0.046283 ± 0.000129 (8 x 16,384 paths, 18 switches, 0.5 s per estimate)
+  dV/dr0     pathwise +4.27796  correction -0.02103 ± 0.00391  total +4.25693 ± 0.00512   bump (rule re-estimated) +4.27888 ± 0.01066
+  dV/dsigma  pathwise +3.62116  correction +0.02945 ± 0.00562  total +3.65061 ± 0.01458   bump (rule re-estimated) +3.60465 ± 0.00711
+=== done 0
