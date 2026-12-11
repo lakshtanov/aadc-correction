@@ -20,7 +20,7 @@ On B6 the correction (all crossings) is too expensive for a precise reference: a
 
 ## Cells of the tables
 - **Unbiased methods** (the correction; the hybrid when it chooses the correction): the smallest N of the grid whose standard deviation over the repetitions is ≤ target. Beyond the grid: "≈" extrapolated with std ∝ N^-1/2.
-- **Biased methods** (smoothing, GVA, the event-time term against the grid model, the hybrid when it chooses smoothing or a bump): RMSE = sqrt(std² (R−1)/R + (mean − ref)²) ≤ target. If never reached:
+- **Biased methods** (smoothing, GVA, the event-time term against the grid model, the hybrid when it chooses smoothing or a bump): RMSE = sqrt(std² + bias²) ≤ target, with the bias of each ε (or s) taken from its largest N, where it is least noisy: bias² = max((mean − ref)² − std²/R, 0). (Until 6.12.2026 each cell used its own mean; with a bias close to the target the cheapest passing cell was then often one whose noise had lowered the bias — on B6 smoothing reached 1% in 1.4 s with 8 repetitions, 4.5 s with 32 and the pooled bias. The change moved 20 of ~200 cells of B1–B6, both ways, and the fastest method only on B6 at 1%.) If never reached:
   - "≈N" — extrapolated from RMSE² = std² N_big/N + bias²;
   - "unreachable: bias ≥ x%" — the bias at the largest N exceeds the target by more than 2 standard errors of **the method and the reference combined**;
   - "not reached by N (… not significantly above the target)" — otherwise: the bias may be significant, but not significantly larger than the target.

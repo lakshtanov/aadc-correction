@@ -26,7 +26,7 @@ def t_unbiased(rows, i, tgt):
 def t_biased(rows, i, tgt, ref):
     """cheapest (N, time) over eps / N with RMSE <= tgt; else extrapolated per eps; inf if unreachable. A row's one-off
     pilot (field 'pilot') is added once, never scaled with N; the per-path rate is the best of the largest three N."""
-    ok = [r for r in rows if r["rmse"][i] <= tgt]
+    ok = M.ok_rows(rows, i, tgt, ref)                           # the bias of each eps from its largest N
     if ok:
         b = min(ok, key=lambda r: r["time"] + r.get("pilot", 0.0)); return b["N"], b["time"] + b.get("pilot", 0.0)
     best = (INF, INF)
@@ -76,10 +76,10 @@ def race_picks(folder, race_dir, target=0.01):
             continue
         b = json.load(open(rf))[p]["best"]; m, src = b["method"], b["source"]
         r = summary(folder, p, target)
-        P = json.load(open(os.path.join(folder, f"paths_{p}.json"))); G = P["greek"]; K = len(P["names"])
+        P = M.load_paths(folder, p)[1]; G = P["greek"]; K = len(P["names"])
         tg = [target * x for x in M.group_scale(G, P.get("groups"))]
         if m == "delta":
-            t, lab = (r["corr_sobol"] if src == "Sobol" else r["corr_mc"]), ("δ + coin" if p in ("credit", "lgm") else "δ-correction")
+            t, lab = (r["corr_sobol"] if src == "Sobol" else r["corr_mc"]), ("δ + coin" if p in ("credit", "lgm", "b5b") else "δ-correction")
         elif m.startswith("smoothing"):
             rows = load_smoothing(folder, p, G, P.get("rotation_time_option_B", 0.0))[f"smoothing + {src}"]
             eps = b.get("eps") or [m.split("=")[1]] * K
@@ -99,7 +99,7 @@ def race_picks(folder, race_dir, target=0.01):
 
 
 def summary(folder, prod, target=0.01):
-    P = json.load(open(os.path.join(folder, f"paths_{prod}.json"))); names, G = P["names"], P["greek"]
+    P = M.load_paths(folder, prod)[1]; names, G = P["names"], P["greek"]
     K = len(names); rot = P.get("rotation_time_option_B", 0.0); tg = [target * x for x in M.group_scale(G, P.get("groups"))]
     out = dict(prod=prod, K=K)
     corr = {k: v for k, v in P["rows"].items() if not k.startswith("hybrid") and "option A" not in k}
@@ -149,7 +149,8 @@ def summary(folder, prod, target=0.01):
 
 NAME = {"b1": "B1 barrier (GBM)", "b2": "B2 Phoenix (Heston)", "b3": "B3 barrier (GBM + Hull–White)", "credit": "B4 credit autocallable",
         "lgm": "B5 range accrual (LGM)", "cva_csa": "B6 CVA with a CSA"}
-NAME_BUCKETS = {"b1b": "B1b barrier, 10 vega buckets + delta", "b2b": "B2b Phoenix, full Heston risk of 3 assets"}
+NAME_BUCKETS = {"b1b": "B1b barrier, 10 vega buckets + delta", "b2b": "B2b Phoenix, full Heston risk of 3 assets",
+                "b5b": "B5b range accrual, 15 forward-curve buckets + σr + λ0"}
 
 
 def ft(t):
@@ -169,7 +170,7 @@ def markdown(folder, picks=None, names=None):
             continue
         for tgt in (0.01, 0.005):
             r = summary(folder, p, tgt)
-            coin = p in ("credit", "lgm")                       # the default threshold integrated over the coin
+            coin = p in ("credit", "lgm", "b5b")                # the default threshold integrated over the coin
             src_c = "Sobol" if r["corr_sobol"] < r["corr_mc"] else "MC"
             cells = {"δ-correction": (min(r["corr_mc"], r["corr_sobol"]), ("δ + coin, " if coin else "") + src_c),
                      "smoothing": (min(r["smooth_mc"] or INF, r["smooth_sobol"] or INF), "Sobol" if (r["smooth_sobol"] or INF) < (r["smooth_mc"] or INF) else "MC"),

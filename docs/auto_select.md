@@ -41,7 +41,7 @@ At a decreasing crossing both $`\Delta_rF`$ and $`\partial_u g`$ change sign. Wi
 
 Paths and time per estimate to an RMSE of 1% of the Greek (wall clock, a budget of 10 AADC threads; Sobol option B, its one-off pilot after the "/"; full tables: [accuracy_tables.md](accuracy_tables.md)):
 
-| benchmark | Greek | hybrid chooses | its cost | the alternatives |
+| benchmark | Greek | the selection chooses | its cost | the alternatives |
 |---|---|---|---|---|
 | B1 down-and-out (GBM) | ∂V/∂σ | δ (dated) | 8K (0.72 s / 0.81 s) | smoothing 1M (0.54 s + ε calibration 3.7 s); GVA-integral 32K (3.9 s) |
 | B2 Phoenix (Heston) | ∂V/∂S1 | δ (cascades) | 16K (1.3 s / 1.4 s) | smoothing 512K (0.19 s + ε 1.3 s); GVA-integral unreachable |
@@ -87,8 +87,8 @@ method on calibration paths and picks the fastest forecast for the requested acc
 Measured (1% on all Greeks, 32 Sobol scramblings; the measured time of the pick, the fastest method in brackets):
 B1 bump with Sobol (forecast 0.22 s; no measured Sobol bump; fixed-step MC bump 0.43 s); B2 δ-correction 16.3 s
 (smoothing 1.5 s); B3 smoothing 1.4 s (smoothing with another ε, 0.69 s); B4 δ + coin 20.4 s (= the fastest); B5 δ +
-coin 55 s (fixed-step bump 4.6 s, its step bias not counted — the race measures it at up to ~100% on ∂V/∂λ0); B6 bump
-1.8 s (smoothing 1.4 s). Calibration: 2–25 min per benchmark. Forecasts are 3–17× above the measured times; with 8
+coin 55 s (fixed-step bump 4.6 s; its bias at the table's step, measured on $`10^7`$ MC paths, is zero within 0.1–0.4%; the race's ~100% on ∂V/∂λ0 is for steps of 0.3–1% of λ0, under which no default flips on its few hundred calibration paths); B6 bump
+1.8 s (= the fastest; smoothing 4.5 s with 32 repetitions — the 1.4 s of 8 repetitions was a cell whose noise lowered the bias). Calibration: 2–25 min per benchmark. Forecasts are 3–17× above the measured times; with 8
 scramblings (an earlier run) the picks on B2 and B3 were different. The race reliably excludes methods that cannot
 reach the target (smoothing on B4, the δ-correction on B6) but does not rank methods whose forecasts are close.
 Raw outputs: `results/race/`.

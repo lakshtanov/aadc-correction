@@ -1,0 +1,4 @@
+dV/dS0           δ +0.83786  bump(h=0.5) − δ -0.00420 ± 0.00420  = -0.50% of itself, -0.005% of its group
+dV/dsigma        δ +18.79596  bump(h=0.0025) − δ +0.51918 ± 0.55293  = +2.76% of itself, +0.627% of its group
+dV/dr0           δ +59.00778  bump(h=0.0005) − δ +1.33071 ± 0.97672  = +2.26% of itself, +1.606% of its group
+dV/dsigma_r      δ -4.21573  bump(h=0.0005) − δ +0.09450 ± 0.57524  = +2.24% of itself, +0.114% of its group

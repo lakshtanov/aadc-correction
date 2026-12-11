@@ -52,8 +52,21 @@ SMOOTH_BRIDGE = {"b1", "b2", "b3"}     # products whose smoothing + Sobol used t
 REF_SE = None          # standard errors of the reference Greeks (set per table): part of every significance test
 
 
+def ok_rows(rows, i, tgt, ref):
+    """rows of a biased method whose RMSE <= tgt, the bias of each eps taken from its largest N minus the noise of that
+    mean (the least noisy estimate). With each cell's own mean, a bias close to the target lets the cheapest passing
+    cell be the one whose noise happened to lower the bias -- a selection effect in favour of the biased method."""
+    bias_e = {}
+    for r in rows:
+        e = r.get("eps", 0.0)
+        if e not in bias_e or r["N"] > bias_e[e][0]:
+            d2 = (r["mean"][i] - ref[i]) ** 2 - r["std"][i] ** 2 / r.get("R", 16)
+            bias_e[e] = (r["N"], math.sqrt(max(d2, 0.0)))
+    return [r for r in rows if math.hypot(r["std"][i], bias_e[r.get("eps", 0.0)][1]) <= tgt]
+
+
 def cell_rmse(rows, i, tgt, ref, calib_label):
-    ok = [r for r in rows if r["rmse"][i] <= tgt]
+    ok = ok_rows(rows, i, tgt, ref)
     if ok:
         b = min(ok, key=lambda r: (r["N"], r["time"]))
         calib = sum({r.get("eps"): r["time"] for r in rows if r["N"] == b["N"]}.values())   # one run per distinct eps
@@ -93,6 +106,23 @@ def group_scale(G, groups=None):
     return [sum(G[j] for j, g in enumerate(groups) if g == groups[k]) for k in range(len(G))]
 
 
+def load_paths(folder, prod):
+    """paths_<p>.json (the reference Greek and the correction rows), with the rows of paths_<p>_r<R>.json reruns merged
+    in: for the same (row, N) the run with the larger R is kept"""
+    pf = next(p for p in (os.path.join(folder, f"paths_{prod}.json"), os.path.join(folder, f"paths_{prod}_v2.json")) if os.path.exists(p))
+    P = json.load(open(pf))
+    for f in sorted(glob.glob(os.path.join(folder, f"paths_{prod}_r[0-9]*.json"))):
+        d = json.load(open(f))
+        for k, rows in d["rows"].items():
+            old = {r["N"]: r for r in P["rows"].get(k, [])}
+            for r in rows:
+                r = dict(r, R=r.get("R", d.get("R")))
+                if r["N"] not in old or old[r["N"]].get("R", P.get("R", 0)) < r["R"]:
+                    old[r["N"]] = r
+            P["rows"][k] = [old[n] for n in sorted(old)]
+    return pf, P
+
+
 def with_rmse(r, R, G):
     r = dict(r, R=r.get("R", R))
     r["rmse"] = [math.sqrt(sd ** 2 * (r["R"] - 1) / r["R"] + (m - g) ** 2) for sd, m, g in zip(r["std"], r["mean"], G)]
@@ -115,13 +145,15 @@ def kn_groups(folder, prod, G):
             pilot = (d.get("pilot_time_event", d.get("pilot_time", 0.0)) if meth.startswith("event") else d.get("pilot_time", 0.0)) if src == "Sobol" else 0.0
             for r in rows:
                 r = with_rmse(dict(r, pilot=pilot), d["R"], G); r.setdefault("eps", float(meth.split("s=")[1]) if "s=" in meth else 0.0)
-                out.setdefault(lab, []).append(r)
+                same = [x for x in out.get(lab, []) if x["eps"] == r["eps"] and x["N"] == r["N"]]   # a rerun: keep the larger R
+                if same and same[0]["R"] >= r["R"]:
+                    continue
+                out[lab] = [x for x in out.get(lab, []) if x not in same] + [r]
     return out
 
 
 def table(folder, prod):
-    pf = next(p for p in (os.path.join(folder, f"paths_{prod}.json"), os.path.join(folder, f"paths_{prod}_v2.json")) if os.path.exists(p))
-    P = json.load(open(pf)); names, G = P["names"], P["greek"]
+    pf, P = load_paths(folder, prod); names, G = P["names"], P["greek"]
     global REF_SE
     if P.get("greek_se"):                                              # an external reference with its error
         REF_SE = P["greek_se"]

@@ -171,7 +171,7 @@ picks for 1%, and the measured time of that choice.
 
 | benchmark (Greeks) | accuracy | δ-correction (+ coin on B4, B5) | hybrid: δ + event time | smoothing (best ε) | GVA (Naumann) | CRN bump | **fastest** | automatic selection |
 |---|---|---|---|---|---|---|---|---|
-| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | n/a | 0.54 s (Sobol) | 3.9 s (GVA-integral, Sobol) | **0.43 s (MC)†** | **bump** | CRN bump (race forecast; no measured Sobol bump), Sobol: 0.22 s |
+| B1 barrier (GBM) (2) | 1% | 0.81 s (Sobol) | n/a | 0.53 s (Sobol) | 3.9 s (GVA-integral, Sobol) | **0.43 s (MC)†** | **bump** | CRN bump (race forecast; no measured Sobol bump), Sobol: 0.22 s |
 |  | 0.5% | **1.3 s (Sobol)** | n/a | 4.1 s (Sobol) | 15.4 s (GVA-integral, Sobol) | 1.7 s (MC)† | **δ-correction** |  |
 | B2 Phoenix (Heston) (4) | 1% | 16.3 s (Sobol) | n/a | **1.5 s (Sobol)** | 91.2 s (GVA-local, Sobol) | 16.2 s (MC)† | **smoothing** | δ-correction, Sobol: 16.3 s |
 |  | 0.5% | 100.9 s (Sobol) | n/a | **16.3 s (Sobol)** | 401.4 s (GVA-local, Sobol) | 64.6 s (MC)† | **smoothing** |  |
@@ -181,28 +181,35 @@ picks for 1%, and the measured time of that choice.
 |  | 0.5% | **76.6 s (δ + coin, Sobol)** | not reached | not reached | not reached | 378.2 s (MC)† | **δ + coin** |  |
 | B5 range accrual (LGM) (3) | 1% | 32.7 s (δ + coin, MC) | 51.7 s (2nd order (Stein), MC) | 268.8 s (Sobol) | not reached | **4.6 s (MC)†** | **bump** | δ + coin, Sobol: 55.3 s |
 |  | 0.5% | 55.3 s (δ + coin, Sobol) | 57.4 s (1st order (drift), Sobol) | 14 min (Sobol) | not reached | **18.4 s (MC)†** | **bump** |  |
-| B6 CVA with a CSA (3) | 1% | 78 min (Sobol) | n/a | **1.4 s (MC)** | not run | 1.8 s (MC) | **smoothing** | CRN bump, MC: 1.8 s |
+| B6 CVA with a CSA (3) | 1% | 78 min (Sobol) | n/a | 4.5 s (MC) | not run | **1.8 s (MC)** | **bump** | CRN bump, MC: 1.8 s |
 |  | 0.5% | 5.2 h (Sobol) | n/a | not reached | not run | **7.3 s (Sobol)** | **bump** |  |
 
-† fixed step (B1–B5): the bias of the step is not counted — optimistic for the bump; on B5 the race measures it at up
-to ~100% on ∂V/∂λ0 for small steps.
+† fixed step (B1–B5): its bias is not in the time; it is measured separately, by the same step on $`10^6`$–$`2\cdot10^8`$ MC
+paths against the δ-correction reference (`benchmarks/bench_bump_bias_mc.py`, `results/bump_bias/`). At the step of the
+table it is zero within its standard error on every Greek of B1–B5: |bias| ≤ 0.34%, s.e. 0.1–0.6% of the Greek (B4
+∂V/∂σλ: s.e. 1.7%; B4 ∂V/∂S1: −1.0% ± 0.6%). Hence the bump's wins on B1 and B5 at 1% stand; at 0.5% on B5 the bias
+of ∂V/∂λ0 (+0.34% ± 0.42%) is not resolved against the target. The ~100% the race measured on B5 ∂V/∂λ0 is for much smaller
+steps (0.3–1% of λ0): on a few hundred calibration paths no default flips under such a step and the bump misses the
+jump term entirely; the step must be large enough for defaults to flip.
 
 - **No method wins everywhere.** The δ-correction **with the coin** (the default threshold integrated exactly) is
   fastest on the credit autocallable (smoothing and GVA are not reached by 1M paths there) and the δ-correction on the
-  GBM barrier at 0.5%; smoothing (with the best ε) on the Phoenix, the Hull–White barrier and the CSA at 1%; the bump
-  (fixed step, bias not counted) on the GBM barrier and the range accrual, and (steps tuned, bias counted) on the CSA
-  at 0.5%. The hybrid δ + event time applies where an accumulator crosses a threshold (B4, B5, the timer); on B4 and
+  GBM barrier at 0.5%; smoothing (with the best ε) on the Phoenix and the Hull–White barrier; the bump
+  (fixed step, its bias measured: zero within 0.1–0.4%) on the GBM barrier and the range accrual at 1%, and (steps tuned, bias counted) on the CSA. The hybrid δ + event time applies where an accumulator crosses a threshold (B4, B5, the timer); on B4 and
   B5 the δ-correction with the coin is cheaper, on the timer the hybrid is the method ([docs/hybrid.md](docs/hybrid.md)).
 - **The automatic selection (race)** measures every applicable method on calibration paths, with the δ-correction as
   the unbiased referee for the bias of smoothing and of the bump, and picks the fastest forecast (`race.py`, 32 Sobol
-  scramblings). Its pick is the fastest on B4, within 1.3× on B6 and 2× on B3; on B2 it picks the δ-correction, 11×
+  scramblings). Its pick is the fastest on B4 and B6, within 2× on B3; on B2 it picks the δ-correction, 11×
   slower than smoothing (their forecasts differ by 7%, their measured times by 10×); on B1 and B5 it picks a bump with
   its step bias counted, which the table's fixed-step bump does not count. Its forecasts are 3–17× above the measured
   times, and with 8 Sobol scramblings it picked differently on B2 and B3: it reliably rules out methods that cannot
   work (smoothing on B4, the δ-correction on B6), but does not rank close methods reliably. Its calibration costs
   2–25 min: it pays only when reused. Details: [docs/auto_select.md](docs/auto_select.md), raw outputs `results/race/`.
-- Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour); the bump of B1–B5 has a fixed
-  step whose bias is not counted (B6: steps tuned per Greek, bias counted). Timer option:
+- Caveats: smoothing uses the ε chosen against the reference (an oracle in its favour). The bias of a biased method
+  (smoothing, GVA, the hybrid's event-time variants) is taken for each ε from its largest N, minus the noise of that
+  mean: with each cell's own mean, a bias close to the target let the cheapest passing cell be one whose noise happened
+  to lower the bias (B6 at 1%: smoothing 1.4 s with 8 repetitions; 4.5 s with 32 and the pooled bias); the bump of B1–B5 has a fixed
+  step whose bias is measured separately (†), not in its time (B6: steps tuned per Greek, bias counted). Timer option:
   [docs/accuracy_tables.md](docs/accuracy_tables.md#the-timer-option-two-targets). Script:
   `benchmarks/make_summary_table.py <inputs> markdown results/race` (the last column from the race JSON).
 
@@ -211,10 +218,11 @@ to ~100% on ∂V/∂λ0 for small steps.
 The benchmarks above have 2–4 Greeks, where a bump (two replays per Greek) is cheap. A risk report has many: the same
 products with bucketed parameters (`benchmarks/bench_buckets.py`):
 - **B1b** — the barrier of B1 with a term structure of volatility, σ on 10 buckets of 5 dates: delta + 10 bucket vegas (11 Greeks);
-- **B2b** — the Phoenix of B2 with the full Heston risk of each of the 3 assets: S, v0, θ, κ, ξ, ρ (18 Greeks).
+- **B2b** — the Phoenix of B2 with the full Heston risk of each of the 3 assets: S, v0, θ, κ, ξ, ρ (18 Greeks);
+- **B5b** — the range accrual of B5 with the initial forward curve on 15 monthly buckets, plus σr and λ0 (17 Greeks).
 
-With all parameters at their B1/B2 values the tapes give bitwise the prices of B1/B2, and the bucket vegas sum to the
-vega of B1. Two accuracy targets, both shown — a bucket is small, so "1% of the bucket" is much stricter than "1% of
+With all parameters at their B1/B2/B5 values the tapes give bitwise the prices of B1/B2/B5 (B5b in its coin, event and
+plain versions); the bucket vegas sum to the vega of B1, the curve-bucket Greeks to ∂V/∂R0 of B5. Two accuracy targets, both shown — a bucket is small, so "1% of the bucket" is much stricter than "1% of
 the total":
 
 **Target A — each Greek within the given fraction of its group's total** (a bucket vega within 1% of the total vega):
@@ -225,6 +233,8 @@ the total":
 |  | 0.5% | 0.97 s (Sobol) | n/a | **0.24 s (Sobol)** | 1.8 s (GVA-integral, Sobol) | 2.4 s (MC)† | **smoothing** |
 | B2b Phoenix, full Heston risk of 3 assets (18) | 1% | 5.9 s (Sobol) | n/a | **0.62 s (Sobol)** | 34.5 s (GVA-local, Sobol) | 56.8 s (MC)† | **smoothing** |
 |  | 0.5% | 28.2 s (Sobol) | n/a | **1.6 s (Sobol)** | not reached | 227.3 s (MC)† | **smoothing** |
+| B5b range accrual, 15 forward-curve buckets + σr + λ0 (17) | 1% | 33.6 s (δ + coin, MC) | 56.6 s (1st order (drift), MC) | 237.6 s (Sobol) | 14 min (GVA-integral, Sobol) | **6.9 s (MC)†** | **bump** |
+|  | 0.5% | 63.0 s (δ + coin, Sobol) | 88.4 s (2nd order (quadrature), Sobol) | 16 min (Sobol) | not reached | **27.5 s (MC)†** | **bump** |
 
 **Target B — each Greek within the given fraction of itself** (every bucket on its own):
 
@@ -232,8 +242,10 @@ the total":
 |---|---|---|---|---|---|---|---|
 | B1b barrier, 10 vega buckets + delta (11) | 1% | **17.9 s (Sobol)** | n/a | not reached | 228.1 s (GVA-local, Sobol) | 70.0 s (MC)† | **δ-correction** |
 |  | 0.5% | **71.3 s (Sobol)** | n/a | not reached | not reached | 279.9 s (MC)† | **δ-correction** |
-| B2b Phoenix, full Heston risk of 3 assets (18) | 1% | 37.3 s (Sobol) | n/a | **29.7 s (Sobol)** | not reached | 16 min (MC)† | **smoothing** |
+| B2b Phoenix, full Heston risk of 3 assets (18) | 1% | 37.3 s (Sobol) | n/a | **30.2 s (Sobol)** | not reached | 16 min (MC)† | **smoothing** |
 |  | 0.5% | **149.2 s (Sobol)** | n/a | not reached | not reached | 63 min (MC)† | **δ-correction** |
+| B5b range accrual, 15 forward-curve buckets + σr + λ0 (17) | 1% | **16 min (δ + coin, MC)** | not reached | not reached | not reached | 85 min (MC)† | **δ + coin** |
+|  | 0.5% | **66 min (δ + coin, MC)** | not reached | not reached | not reached | 5.7 h (MC)† | **δ + coin** |
 
 - **The bump loses with many Greeks**: on B2b it is 8–10× slower than the δ-correction under target A and 25× under
   target B (and its step bias is not even counted); on B1b it matches the δ-correction only under target A at 1%.
@@ -241,6 +253,12 @@ the total":
   and fails target B at 0.5% (its bias on a single bucket exceeds 0.5% of that bucket).
 - **The δ-correction** is the fastest under target B on B1b and at 0.5% on B2b: every Greek comes from the same run, and
   it is unbiased per bucket.
+- **B5b**: the δ-correction with the coin is the fastest unbiased method; the hybrid δ + event time is slower (57–88 s
+  against 34–63 s under target A) and, on its grid (up to 1K paths), does not reach target B. The fixed-step bump wins
+  target A, but its step bias is not in the table: measured against the δ-correction on the same Sobol points
+  (`bench_bump_bias.py`, 16 × 4096), it is ≤ 0.17% of the curve total on the 15 buckets, 0.42% ± 0.25% on σr — most
+  of a 0.5% budget — and not resolved on λ0 (+6.8% ± 5.4%, +4.3% ± 2.9% at 2h). Its win at 1% is plausible, at 0.5% not
+  established.
 - Target-B times of the δ-correction are extrapolated (≈): its runs stopped when target A was met.
 
 Raw outputs and commands: `results/buckets/`; `python benchmarks/make_summary_table.py <inputs> buckets` prints both tables.

@@ -1,5 +1,5 @@
 """
-bench_hybrid_check.py -- the hybrid driver (auto_hybrid.AutoHybridDriver) on the benchmarks: the families of
+bench_hybrid_check.py -- the automatic selection (auto_select.AutoSelectDriver) on the benchmarks: the families of
 discontinuities it finds, the method it chooses, and a bitwise check that it reproduces the chosen driver of the
 accuracy runs (bench_paths_for_accuracy.py / bench_kn_paths.py) on the same paths, MC and Sobol option B, at N = 2^M.
 Then the accuracy tables (make_accuracy_tables.py) print the hybrid row from the run of the chosen driver.
