@@ -29,7 +29,7 @@ that commit or earlier). Commands: [results/README.md](README.md). Rebuild: `pyt
 | `accuracy/smooth_b1_big.json` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b1_big.log` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b1_r32.json` | benchmarks/bench_smoothing_paths.py | `f5cda4a` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
-| `accuracy/smooth_b1_r32.log` | benchmarks/bench_smoothing_paths.py | added in `(not committed)` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
+| `accuracy/smooth_b1_r32.log` | benchmarks/bench_smoothing_paths.py | added in `ec7d821` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b2.json` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b2.log` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
 | `accuracy/smooth_b2_big.json` | benchmarks/bench_smoothing_paths.py | added in `868c403` | docs/accuracy_tables.md B1-B5 (smoothing rows); README |
@@ -90,9 +90,13 @@ that commit or earlier). Commands: [results/README.md](README.md). Rebuild: `pyt
 | `cva_csa/smooth_cva_csa.json` | benchmarks/bench_smoothing_paths.py (PRODUCT=cva_csa) | added in `44137e9` | docs/accuracy_tables.md B6; README |
 | `cva_csa/smooth_cva_csa.log` | benchmarks/bench_smoothing_paths.py (PRODUCT=cva_csa) | added in `44137e9` | docs/accuracy_tables.md B6; README |
 | `cva_csa/smooth_cva_csa_r32.json` | benchmarks/bench_smoothing_paths.py (PRODUCT=cva_csa) | `f5cda4a`+ | docs/accuracy_tables.md B6; README |
-| `cva_csa/smooth_cva_csa_r32.log` | benchmarks/bench_smoothing_paths.py (PRODUCT=cva_csa) | added in `(not committed)` | docs/accuracy_tables.md B6; README |
+| `cva_csa/smooth_cva_csa_r32.log` | benchmarks/bench_smoothing_paths.py (PRODUCT=cva_csa) | added in `ec7d821` | docs/accuracy_tables.md B6; README |
 | `examples/example_barrier_hw_ql_R32.log` | examples/example_barrier_hw_ql.py | added in `868c403` | README Examples / QuantLib |
 | `examples/example_barrier_hw_ql_R32_v1.log` | examples/example_barrier_hw_ql.py | added in `868c403` | README Examples / QuantLib |
+| `examples/example_cancellable_swap.json` | examples/example_cancellable_swap.py (DEG=3 N_POL=2^17; _deg5: DEG=5 N_POL=2^19) | added in `(not committed)` | README Examples (cancellable swap = swap + Bermudan swaption) |
+| `examples/example_cancellable_swap.log` | examples/example_cancellable_swap.py (DEG=3 N_POL=2^17; _deg5: DEG=5 N_POL=2^19) | added in `(not committed)` | README Examples (cancellable swap = swap + Bermudan swaption) |
+| `examples/example_cancellable_swap_deg5.json` | examples/example_cancellable_swap.py (DEG=3 N_POL=2^17; _deg5: DEG=5 N_POL=2^19) | added in `(not committed)` | README Examples (cancellable swap = swap + Bermudan swaption) |
+| `examples/example_cancellable_swap_deg5.log` | examples/example_cancellable_swap.py (DEG=3 N_POL=2^17; _deg5: DEG=5 N_POL=2^19) | added in `(not committed)` | README Examples (cancellable swap = swap + Bermudan swaption) |
 | `examples/example_cva_csa.log` | examples/example_cva_csa.py | added in `868c403` | docs/correction_details.md (CVA with a CSA) |
 | `heston_qmc/fix_qmc_heston.json` | benchmarks/bench_slides_qmc.py | added in `868c403` | README Quasi-Monte Carlo; paper draft |
 | `heston_qmc/fix_qmc_heston.log` | benchmarks/bench_slides_qmc.py | added in `868c403` | README Quasi-Monte Carlo; paper draft |

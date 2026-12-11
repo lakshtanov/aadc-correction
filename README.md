@@ -274,6 +274,7 @@ All tables (1% and 0.5%, all Greeks, every method incl. the Kovalov–Naumann va
 | `examples/example_heston_rqmc.py` | Sobol after the correction; why the model scheme must be smooth |
 | `examples/example_barrier_hw_ql.py` | QuantLib's processes and payoff on the tape, Sobol through the rotation, frozen-branch check |
 | `examples/example_cva_csa.py` | path-dependent discontinuities: cascades, several crossings, the signed derivative |
+| `examples/example_cancellable_swap.py` | a swap with the right to cancel = the full swap + a Bermudan swaption into the opposite swap: same price and Greeks; the exercise boundary's correction vanishes as the rule approaches the optimal one |
 
 ## QuantLib compatibility
 

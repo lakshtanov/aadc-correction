@@ -35,6 +35,7 @@ RULES = [
     ("kovalov_naumann/*", "benchmarks/bench_event_time.py", "docs/comparison_kovalov_naumann.md"),
     ("heston_qmc/*", "benchmarks/bench_slides_qmc.py", "README Quasi-Monte Carlo; paper draft"),
     ("lgm_sobol/*", "benchmarks/bench_lgm_range_accrual.py (SOBOL=1)", "paper draft (LGM Sobol gains)"),
+    ("examples/example_cancellable_swap*", "examples/example_cancellable_swap.py (DEG=3 N_POL=2^17; _deg5: DEG=5 N_POL=2^19)", "README Examples (cancellable swap = swap + Bermudan swaption)"),
     ("examples/example_cva_csa*", "examples/example_cva_csa.py", "docs/correction_details.md (CVA with a CSA)"),
     ("examples/example_barrier_hw_ql*", "examples/example_barrier_hw_ql.py", "README Examples / QuantLib"),
 ]
