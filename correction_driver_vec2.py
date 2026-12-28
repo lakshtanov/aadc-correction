@@ -106,7 +106,11 @@ class CorrectionDriverVec2:
                 points, indicator i changes sign and no other indicator does; otherwise eps is reduced (another
                 indicator crossed: two boundaries closer than eps) or increased (indicator i not bracketed), at
                 most jump_tries times; eps never goes below 4x the root error. Pairs left unresolved are
-                counted in result['jump_unresolved'] and contribute nothing.
+                counted in result['jump_unresolved'] and contribute nothing. Pairs whose eps had to be reduced at
+                least once (another indicator flips within eps of the root) are counted in
+                result['jump_eps_reduced'], pairs whose eps was increased in result['jump_eps_increased']; a counted
+                pair may still end unresolved or fake (e.g. eps changed on the last try); the counters do not change the
+                estimator.
             cascade_jumps: True (default): crossing a boundary may make other switch functions JUMP (path-dependent
                 state, e.g. collateral after a margin call changes the later margin-call comparisons): their sign
                 change at the same point is part of the payoff jump, not a second boundary. Accepted when g_i crosses
@@ -328,6 +332,8 @@ class CorrectionDriverVec2:
         jump_cascade = 0
         fake_root = 0
         roots_found = 0
+        jump_eps_reduced = 0
+        jump_eps_increased = 0
 
         z_cols = np.asfortranarray(z_all)             # once: columns of the paths for the Newton/jump points
         gens = {i: self._indicator_correction(i, z_all, z_cols, g_all, vdg_all) for i in range(self.n_ind)}
@@ -347,8 +353,9 @@ class CorrectionDriverVec2:
         for i, part in enumerate(parts):              # indicator order: same sums as the sequential loop
             if part is None:
                 continue
-            contrib_i, n_keep, n_unres, n_unconv, n_far, n_c, n_fk, n_rt = (tuple(part) + (0, 0, 0))[:8]
+            contrib_i, n_keep, n_unres, n_unconv, n_far, n_c, n_fk, n_rt, n_red, n_inc = (tuple(part) + (0,) * 5)[:10]
             jump_cascade += n_c; fake_root += n_fk; roots_found += n_rt
+            jump_eps_reduced += n_red; jump_eps_increased += n_inc
             sum_correction += contrib_i
             total_active += n_keep
             jump_unresolved += n_unres
@@ -381,6 +388,8 @@ class CorrectionDriverVec2:
             'jump_cascade': jump_cascade,
             'fake_root': fake_root,
             'roots_found': roots_found,
+            'jump_eps_reduced': jump_eps_reduced,
+            'jump_eps_increased': jump_eps_increased,
             'multi_root_indicators': len(self.multi_root),
             'newton_unconverged': newton_unconverged,
             'newton_far': newton_far,
@@ -561,11 +570,12 @@ class CorrectionDriverVec2:
         """P(z* + eps v) - P(z* - eps v) at the roots (rows, du along v_i) with the sign-change checks (see jump_eps,
         cascade_jumps). One "pair" request per try: the two points z* -+ eps v; the result carries the sign flips of
         every indicator as a boolean matrix and |g_j(+) - g_j(-)| only on the rows where another indicator flips (the
-        only rows where the cascade test reads it). Returns ok, p_up, p_dn, fake, n_cascade, eps."""
+        only rows where the cascade test reads it). Returns ok, p_up, p_dn, fake, n_cascade, eps, (n_reduced, n_increased)."""
         n = len(rows); eps = np.maximum(self.jump_eps, 4.0 * err)
         ok = np.zeros(n, dtype=bool); p_up = np.zeros(n); p_dn = np.zeros(n)
         todo = np.arange(n); prev_oth = np.zeros((n, self.n_ind), dtype=bool); prev_d = np.zeros((n, self.n_ind))
         fake = np.zeros(n, dtype=bool); n_casc = 0
+        reduced = np.zeros(n, dtype=bool); increased = np.zeros(n, dtype=bool)   # pairs whose eps was changed
         for _ in range(self.jump_tries):
             if len(todo) == 0:
                 break
@@ -587,8 +597,9 @@ class CorrectionDriverVec2:
             shrink = ~good & ~f_now & (others > 0) & (eps[todo] / 10.0 > 2.0 * err[todo])
             grow = ~good & ~f_now & ~own & (others == 0)
             eps[todo[shrink]] /= 10.0; eps[todo[grow]] *= 10.0
+            reduced[todo[shrink]] = True; increased[todo[grow]] = True
             todo = todo[shrink | grow]
-        return ok, p_up, p_dn, fake, n_casc, eps
+        return ok, p_up, p_dn, fake, n_casc, eps, (int(reduced.sum()), int(increased.sum()))
 
     def _indicator_correction_all_roots(self, i, z_all, z_cols):
         """All roots of g_i along the line of every path (partition of unity along the line, one root per piece)."""
@@ -630,7 +641,7 @@ class CorrectionDriverVec2:
         sc = np.sign(GA_) != np.sign(GB_)
         p, lo, hi, glo = P_[sc], A_[sc].copy(), B_[sc].copy(), GA_[sc].copy()
         if len(p) == 0:
-            return sum_correction, M, 0, 0, 0, 0, 0, 0
+            return sum_correction, M, 0, 0, 0, 0, 0, 0, 0, 0
         for _ in range(42):                                   # bisection to ~1e-13 in u
             mid = 0.5 * (lo + hi)
             gm = yield ("fwd", colf(p, mid - u0[p]), self.indicator_res[i])
@@ -638,7 +649,7 @@ class CorrectionDriverVec2:
             lo = np.where(same, mid, lo); glo = np.where(same, gm, glo); hi = np.where(same, hi, mid)
         us = 0.5 * (lo + hi); du = us - u0[p]; err = hi - lo
         _, vdg, jt = yield ("newton", colf(p, du), self.indicator_res[i], v_i)
-        ok, p_up, p_dn, fake, n_casc, _ = yield from self._jump_bracket(i, colf, p, du, err, vdg)
+        ok, p_up, p_dn, fake, n_casc, _, (n_red, n_inc) = yield from self._jump_bracket(i, colf, p, du, err, vdg)
         use = ok & (np.abs(vdg) > 1e-15)
         # signed dg/du: at a root where g decreases along v the jump P(+) - P(-) has the opposite sign (Leibniz rule)
         w = np.where(use, phi_normal_vec(us) / np.where(use, vdg, 1.0), 0.0)
@@ -646,7 +657,7 @@ class CorrectionDriverVec2:
             for t in range(self.n_theta):
                 sum_correction[t] += float(np.sum((p_up - p_dn) * w * jt[:, t]))
         n_unres = int(len(p) - ok.sum() - fake.sum())
-        return sum_correction, M, n_unres, 0, 0, n_casc, int(fake.sum()), int(use.sum())
+        return sum_correction, M, n_unres, 0, 0, n_casc, int(fake.sum()), int(use.sum()), n_red, n_inc
 
     def _indicator_correction(self, i, z_all, z_cols, g_all, vdg_all):
         """Correction sums (n_theta,) and the number of active paths for indicator i; None if inactive."""
@@ -767,7 +778,7 @@ class CorrectionDriverVec2:
 
         # Bracket the boundary: z* +- eps v must differ in the sign of indicator i only.
         err = root_err_u[conv]
-        ok, p_up, p_dn, fake, n_casc, eps = yield from self._jump_bracket(
+        ok, p_up, p_dn, fake, n_casc, eps, (n_red, n_inc) = yield from self._jump_bracket(
             i, columns, conv, du_conv, err, vdg_final)
         n_unres = int(n_conv - ok.sum() - fake.sum())
         use = good_vdg & ok
@@ -796,7 +807,7 @@ class CorrectionDriverVec2:
                     contrib[~use] = 0.0
                     sum_correction[k] += contrib.sum()
 
-        return sum_correction, n_keep, n_unres, n_unconv - n_far, n_far, n_casc, int(fake.sum())
+        return sum_correction, n_keep, n_unres, n_unconv - n_far, n_far, n_casc, int(fake.sum()), 0, n_red, n_inc
 
     def _solve_rtsafe(self, active, u1, u1_orig_k, columns, ind_res, v_i, converged, vdg_star, dg_dt_star, root_err_u):
         """Root of g_i along v_i for every active pair (in place). Newton (one forward + reverse per step, steps

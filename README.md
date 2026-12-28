@@ -77,7 +77,7 @@ How the driver finds the boundary and the jump:
 - **Several crossings.** For a.e. $`w`$, an adaptive scan of the line and bisection.
 - **Coin.** For an exponential default threshold the root and weight are in closed form, $`z^*=-\Phi^{-1}(e^{-A_k})`$ with weight $`e^{-A_k}`$: all steps of the default are integrated exactly, without root finding.
 
-Every pair is solved (no screening); the counters `newton_unconverged`, `newton_far`, `jump_unresolved`, `jump_cascade`, `fake_root`, `roots_found` are returned. Unbiased for the grid model; checked against bumps on every benchmark. Details and measurements: [docs/correction_details.md](docs/correction_details.md).
+Every pair is solved (no screening); the counters `newton_unconverged`, `newton_far`, `jump_unresolved`, `jump_cascade`, `fake_root`, `roots_found`, `jump_eps_reduced`, `jump_eps_increased` are returned (the last two: pairs whose jump bracket had to shrink or grow ε; on B5 the bracket reduces ε on 6, 10 and 52 pairs at 512, 1024 and 4096 paths; an estimator without this retry — one ε try, measured in a separate in-tape re-implementation of the B5 estimator — moved ∂R0, ∂σr by up to 3.1e-5 relative). Unbiased for the grid model; checked against bumps on every benchmark. Details and measurements: [docs/correction_details.md](docs/correction_details.md).
 
 ## The hybrid: δ + the event time of Kovalov & Naumann
 
